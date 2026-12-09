@@ -79,8 +79,11 @@ module.exports = {
           ? `https://images.metadata.sky.com/pd-image/${event.programmeuuid}/16-9/640`
           : null
 
+        // live matches are marked "(live)" in the title (e.g. Prime Video Sportsbar): flag them and clean the title (our fork only)
+        const live = /\s*\(live\)$/i.test(event.t || '')
         programs.push({
-          title: event.t,
+          title: live ? event.t.replace(/\s*\(live\)$/i, '').replace(/ v /, ' - ') : event.t,
+          keywords: live ? ['live'] : [],
           description: event.sy,
           season: event.seasonnumber,
           episode: event.episodenumber,
