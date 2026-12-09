@@ -79,8 +79,10 @@ module.exports = {
           ? `https://images.metadata.sky.com/pd-image/${event.programmeuuid}/16-9/640`
           : null
 
-        // live matches are marked "(live)" in the title (e.g. Prime Video Sportsbar): flag them and clean the title (our fork only)
+        // live matches are marked "(live)" in the title (e.g. Prime Video Sportsbar): flag them, clean the title and
+        // end them 2h15 after the start, like the Sky Sport slots (our fork only)
         const live = /\s*\(live\)$/i.test(event.t || '')
+        const end = live && start.add(8100, 's').isBefore(stop) ? start.add(8100, 's') : stop
         programs.push({
           title: live ? event.t.replace(/\s*\(live\)$/i, '').replace(/ v /, ' - ') : event.t,
           keywords: live ? ['live'] : [],
@@ -88,7 +90,7 @@ module.exports = {
           season: event.seasonnumber,
           episode: event.episodenumber,
           start,
-          stop,
+          stop: end,
           icon: image,
           image
         })
