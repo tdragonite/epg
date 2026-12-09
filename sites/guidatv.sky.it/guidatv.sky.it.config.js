@@ -25,7 +25,9 @@ module.exports = {
         start: parseStart(item),
         stop: parseStop(item),
         url: parseURL(item),
-        image: parseImage(item)
+        image: parseImage(item),
+        keywords: parseKeywords(item),
+        video: parseVideo(item)
       })
     })
 
@@ -88,4 +90,16 @@ function parseEpisode(item) {
   if (!item.content.episodeNumber) return null
   if (String(item.content.episodeNumber).length > 3) return null
   return item.content.episodeNumber
+}
+
+// Sky marks live events with programHighlights = 'L'
+function parseKeywords(item) {
+  return item.programHighlights === 'L' ? ['live'] : []
+}
+
+// the event is also broadcast in 4K (it is on the Sky Sport 4K channel at the same time)
+function parseVideo(item) {
+  const uhd = (item.resolutions || []).some(r => r.resolutionType === 'resolution4k' && r.value)
+
+  return uhd ? { quality: 'UHD' } : null
 }
