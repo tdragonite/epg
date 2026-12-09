@@ -1,5 +1,10 @@
 const dayjs = require('dayjs')
+const utc = require('dayjs/plugin/utc')
+const timezone = require('dayjs/plugin/timezone')
 const axios = require('axios')
+
+dayjs.extend(utc)
+dayjs.extend(timezone)
 
 module.exports = {
   site: 'guidatv.sky.it',
@@ -16,14 +21,17 @@ module.exports = {
     const items = data.events
     if (!items.length) return programs
     items.forEach(item => {
+      const title = parseTitle(item)
+      if (isFiller(item, title)) return
+      const start = parseKickoff(item) || parseStart(item)
       programs.push({
-        title: parseTitle(item),
+        title,
         description: item.eventSynopsis,
         category: parseCategory(item),
         season: parseSeason(item),
         episode: parseEpisode(item),
-        start: parseStart(item),
-        stop: parseStop(item),
+        start,
+        stop: parseSlotStop(item, start),
         url: parseURL(item),
         image: parseImage(item),
         keywords: parseKeywords(item),
@@ -54,14 +62,50 @@ module.exports = {
 }
 
 // some shows come only as "Ep.01": the show name is in the event url (/programmi-tv/<type>/<show-name>/...)
+// "Diretta Gol Ucl 09/12/2026" -> "Diretta Gol Champions League" (our fork only)
 function parseTitle(item) {
-  const title = item.eventTitle
-  const ep = /^Ep\.?\s*(\d+)$/.exec(title || '')
+  let title = (item.eventTitle || '')
+    .replace(/\s*\d{1,2}\/\d{1,2}\/\d{4}/, '')
+    .replace(/\bUcl\b/, 'Champions League')
+    .replace('Uel/ Uecl', 'Europa e Conference League')
+    .trim()
+  const ep = /^Ep\.?\s*(\d+)$/.exec(title)
   const slug = /\/programmi-tv\/[^/]+\/([^/]+)\//.exec(item.content.url || '')
-  if (!ep || !slug) return title
-  const name = slug[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+  if (ep && slug) {
+    const name = slug[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+    title = `${name} · Ep.${ep[1]}`
+  }
 
-  return `${name} · Ep.${ep[1]}`
+  return title
+}
+
+// live "programmes" that are not events (only a date -> empty title, "Ep. N" with no name, "no event"): dropped (our fork only)
+function isFiller(item, title) {
+  return (
+    item.programHighlights === 'L' && (title === '' || /^(Ep\.?\s*\d+.*|.*nessun evento.*)$/i.test(title))
+  )
+}
+
+// Sky writes the kick-off in the text ("Calcio d'inizio ore 21:00", basketball "Dalle ore 19:00"):
+// for live events the programme starts then, not when the channel slot opens (our fork only)
+function parseKickoff(item) {
+  if (item.programHighlights !== 'L' || !item.starttime) return null
+  const m = /(?:ore|Dalle) (\d{1,2})[:.](\d{2})/.exec(item.eventSynopsis || '')
+  if (!m) return null
+  const start = dayjs(item.starttime)
+  const kickoff = start.tz('Europe/Rome').hour(+m[1]).minute(+m[2]).second(0).millisecond(0)
+
+  return !kickoff.isBefore(start) && !kickoff.isAfter(start.add(6, 'h')) ? kickoff : null
+}
+
+// the reserved slots Sky Sport 251-259 last 4-5 hours: a match ends 2h15 after the kick-off (our fork only)
+function parseSlotStop(item, start) {
+  const stop = parseStop(item)
+  const n = item.channel && item.channel.number
+  if (item.programHighlights !== 'L' || !(n >= 251 && n <= 259) || !stop || !start) return stop
+  const cap = start.add(8100, 's')
+
+  return cap.isBefore(stop) ? cap : stop
 }
 
 function parseCategory(item) {
