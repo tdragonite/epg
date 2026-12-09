@@ -74,7 +74,7 @@ function parseTitle(item) {
   if (slug) {
     const name = slug[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
     const norm = t => t.toLowerCase().replace(/[^a-z0-9]/g, '')
-    if (ep) title = `${name} · Ep.${ep[1]}`
+    if (ep) title = name // the episode number is already in the episode field
     // an episode whose title is only the episode name ("Pisa" of 4 Ristoranti): put the show name first (our fork only)
     else if (title && /\/stagione-\d+\/episodio-\d+\//.test(item.content.url) && !norm(title).includes(norm(name))) title = `${name} · ${title}`
   }
