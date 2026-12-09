@@ -71,9 +71,12 @@ function parseTitle(item) {
     .trim()
   const ep = /^Ep\.?\s*(\d+)$/.exec(title)
   const slug = /\/programmi-tv\/[^/]+\/([^/]+)\//.exec(item.content.url || '')
-  if (ep && slug) {
+  if (slug) {
     const name = slug[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-    title = `${name} · Ep.${ep[1]}`
+    const norm = t => t.toLowerCase().replace(/[^a-z0-9]/g, '')
+    if (ep) title = `${name} · Ep.${ep[1]}`
+    // an episode whose title is only the episode name ("Pisa" of 4 Ristoranti): put the show name first (our fork only)
+    else if (title && /\/stagione-\d+\/episodio-\d+\//.test(item.content.url) && !norm(title).includes(norm(name))) title = `${name} · ${title}`
   }
 
   return title
