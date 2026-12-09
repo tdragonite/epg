@@ -17,7 +17,7 @@ module.exports = {
     if (!items.length) return programs
     items.forEach(item => {
       programs.push({
-        title: item.eventTitle,
+        title: parseTitle(item),
         description: item.eventSynopsis,
         category: parseCategory(item),
         season: parseSeason(item),
@@ -51,6 +51,17 @@ module.exports = {
     })
     return channels
   }
+}
+
+// some shows come only as "Ep.01": the show name is in the event url (/programmi-tv/<type>/<show-name>/...)
+function parseTitle(item) {
+  const title = item.eventTitle
+  const ep = /^Ep\.?\s*(\d+)$/.exec(title || '')
+  const slug = /\/programmi-tv\/[^/]+\/([^/]+)\//.exec(item.content.url || '')
+  if (!ep || !slug) return title
+  const name = slug[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+
+  return `${name} · Ep.${ep[1]}`
 }
 
 function parseCategory(item) {
