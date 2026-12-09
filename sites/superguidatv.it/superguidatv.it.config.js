@@ -10,8 +10,11 @@ module.exports = {
   site: 'superguidatv.it',
   days: 3,
   url({ channel, date }) {
-    let diff = date.diff(dayjs().utc().startOf('day'), 'd')
+    // the site says ieri/oggi/domani in Italian time: between midnight and 1-2 am the UTC day is still the previous one (our fork only)
+    const today = dayjs.utc(dayjs().tz('Europe/Rome').format('YYYY-MM-DD'))
+    let diff = dayjs.utc(date.format('YYYY-MM-DD')).diff(today, 'd') // the grabber passes the current time, not midnight
     let day = {
+      '-1': 'ieri',
       0: 'oggi',
       1: 'domani',
       2: 'dopodomani'
