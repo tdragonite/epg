@@ -35,7 +35,9 @@ module.exports = {
         url: parseURL(item),
         image: parseImage(item),
         keywords: parseKeywords(item),
-        video: parseVideo(item)
+        video: parseVideo(item),
+        // first broadcast: Sky writes "1^TV" only in the full event title, the primeVision field is always false (our fork only)
+        premiere: /1\^\s*TV/i.test(item.epgEventTitle || '') ? 'Prima TV' : undefined
       })
     })
 

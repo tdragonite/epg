@@ -41,7 +41,8 @@ module.exports = {
 
       if (listing.program.title && listing.startTime && listing.endTime) {
         programs.push({
-          title: cleanTitle(title || subTitle),
+          title: cleanTitle((title || subTitle).replace(/\s*[-–]?\s*Prima ?Tv\b/i, '')),
+          premiere: /Prima ?Tv\b/i.test(title || subTitle) ? 'Prima TV' : undefined, // "Beautiful - PrimaTv" (our fork only)
           sub_title: title && title != subTitle ? subTitle : null,
           description: listing.program.description || null,
           category: listing.program.mediasetprogram$skyGenre || null,

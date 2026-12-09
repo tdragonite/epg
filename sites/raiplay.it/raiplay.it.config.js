@@ -25,9 +25,13 @@ module.exports = {
       const start = parseStart(item, date)
       const duration = parseInt(item.duration_in_minutes)
       const stop = start.add(duration, 'm')
+      const name = item.name || item.program.name
+      // "Prima Visione RAI" (only Rai 5 writes it, at the end of the title or in the description) (our fork only)
+      const premiere = /Prima Visione/i.test(name + ' ' + (item.description || ''))
 
       programs.push({
-        title: cleanTitle(item.name || item.program.name),
+        title: cleanTitle(premiere ? name.replace(/\s*Prima( Visione( RAI)?)?\s*$/i, '') : name),
+        premiere: premiere ? 'Prima TV' : undefined,
         description: item.description,
         season: parseSeason(item),
         episode: parseEpisode(item),
