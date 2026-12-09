@@ -27,7 +27,7 @@ module.exports = {
       const stop = start.add(duration, 'm')
 
       programs.push({
-        title: item.name || item.program.name,
+        title: cleanTitle(item.name || item.program.name),
         description: item.description,
         season: parseSeason(item),
         episode: parseEpisode(item),
@@ -76,4 +76,32 @@ function parseEpisode(item) {
   if (!item.episode) return null
   if (String(item.episode).length > 3) return null
   return item.episode
+}
+
+// "Porta a Porta - Puntata del 09/12/2026", "Una piccola formalità - S1E3 - Scegli il tuo gusto", "Passaggi del 11/12/2026":
+// keep only the name (season and episode stay in their own fields) (our fork only)
+function cleanTitle(title) {
+  return fixCaps(
+    title
+      .trim()
+      .replace(/\s*[-–]?\s*Puntata del \d{1,2}\/\d{1,2}\/\d{2,4}/i, '')
+      .replace(/\s+S\d+E\d+\b/, '')
+      .replace(/\s*(?:[-–]\s*|\bdel\s+)?\d{1,2}\/\d{1,2}\/\d{2,4}$/i, '')
+      .replace(/(\s*[-–]\s*){2,}/g, ' - ')
+      .replace(/\s+[-–]\s*$/, '')
+      .trim()
+  )
+}
+
+// titles written ALL IN CAPITALS ("THE BIG BANG THEORY") -> "The Big Bang Theory"; words with digits ("TG2") are kept (our fork only)
+function fixCaps(title) {
+  if (title !== title.toUpperCase() || !/[A-Z]{4}/.test(title)) return title
+  return title
+    .split(' ')
+    .map((w, i) => {
+      if (/\d/.test(w)) return w
+      w = w.toLowerCase()
+      return i && w.length < 3 ? w : w.charAt(0).toUpperCase() + w.slice(1)
+    })
+    .join(' ')
 }

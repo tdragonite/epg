@@ -41,7 +41,7 @@ module.exports = {
 
       if (listing.program.title && listing.startTime && listing.endTime) {
         programs.push({
-          title: title || subTitle,
+          title: cleanTitle(title || subTitle),
           sub_title: title && title != subTitle ? subTitle : null,
           description: listing.program.description || null,
           category: listing.program.mediasetprogram$skyGenre || null,
@@ -94,4 +94,22 @@ function getMaxResolutionThumbnails(item) {
   else if (maxResolutionThumbnails.image_header_poster)
     return maxResolutionThumbnails.image_header_poster.url
   else return null
+}
+
+// "Forum -" -> "Forum", "THE BIG BANG THEORY" -> "The Big Bang Theory" (our fork only)
+function cleanTitle(title) {
+  return fixCaps(title.replace(/\s+[-–]\s*$/, '').trim())
+}
+
+// titles written ALL IN CAPITALS ("THE BIG BANG THEORY") -> "The Big Bang Theory"; words with digits ("TG2") are kept (our fork only)
+function fixCaps(title) {
+  if (title !== title.toUpperCase() || !/[A-Z]{4}/.test(title)) return title
+  return title
+    .split(' ')
+    .map((w, i) => {
+      if (/\d/.test(w)) return w
+      w = w.toLowerCase()
+      return i && w.length < 3 ? w : w.charAt(0).toUpperCase() + w.slice(1)
+    })
+    .join(' ')
 }

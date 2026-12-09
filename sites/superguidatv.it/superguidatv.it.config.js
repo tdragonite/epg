@@ -103,8 +103,9 @@ function parseStart($item, date) {
   return dayjs.tz(`${date.format('YYYY-MM-DD')} ${hours}`, 'YYYY-MM-DD HH:mm', 'Europe/Rome').utc()
 }
 
+// "Piazzapulita (St. 17 - Ep. 13)" -> "Piazzapulita" (our fork only)
 function parseTitle($item) {
-  return $item('p').eq(1).text().trim()
+  return $item('p').eq(1).text().replace(/\s*\((St\.|Stagione)[^)]*\)/i, '').trim()
 }
 
 function parseCategory($item) {
@@ -128,3 +129,4 @@ function parseDuration($item) {
 
   return m ? parseInt(m[1]) : 0
 }
+
