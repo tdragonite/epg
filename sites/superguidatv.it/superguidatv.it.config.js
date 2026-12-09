@@ -40,6 +40,7 @@ module.exports = {
       const stop = start.add(mins || 30, 'minute') // the last program of the day has no next start: use the duration shown on the page
       programs.push({
         title: parseTitle($item),
+        ...parseSeasonEpisode($item),
         category: parseCategory($item),
         start,
         stop
@@ -101,6 +102,13 @@ function parseStart($item, date) {
   const hours = $item('p.sgtv-w-20').first().text().trim()
 
   return dayjs.tz(`${date.format('YYYY-MM-DD')} ${hours}`, 'YYYY-MM-DD HH:mm', 'Europe/Rome').utc()
+}
+
+// "(St. 17 - Ep. 13)" -> season 17, episode 13; a year as season ("St. 2026" of the news) is not a season (our fork only)
+function parseSeasonEpisode($item) {
+  const m = /\((?:St\.|Stagione)\s*(\d+)\s*-\s*Ep\.\s*(\d+)\)/i.exec($item('p').eq(1).text())
+  if (!m || m[1].length > 2) return {}
+  return { season: m[1], episode: m[2] }
 }
 
 // "Piazzapulita (St. 17 - Ep. 13)" -> "Piazzapulita" (our fork only)
