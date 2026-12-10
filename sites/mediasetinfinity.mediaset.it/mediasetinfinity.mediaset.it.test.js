@@ -1,9 +1,16 @@
 const { parser, url, request } = require('./mediasetinfinity.mediaset.it.config.js')
+const axios = require('axios')
 const fs = require('fs')
 const path = require('path')
 const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
 dayjs.extend(utc)
+
+jest.mock('axios')
+axios.get.mockImplementation(u => u.includes('byCallSign=C5')
+  ? Promise.resolve({ data: { entries: [{ listings: [{ startTime: Date.parse('2026-12-10T20:21:00.000Z'), program: { thumbnails: {
+      'image_keyframe_poster-240x135': { url: 'https://example.com/small.jpg' }, 'image_keyframe_poster-1280x720': { url: 'https://example.com/big.jpg' } } } }] }] } })
+  : Promise.reject(new Error('offline')))
 
 const date = dayjs.utc('2026-12-10', 'YYYY-MM-DD').startOf('d')
 const channel = { site_id: 'C5', xmltv_id: 'Canale5.it@SD' }
@@ -16,30 +23,36 @@ it('asks 24 hours of all channels, the same address for every channel of a day',
   expect(request.headers).toEqual({ 'x-m-platform': 'WEB', 'x-m-property': 'MPLAY' })
 })
 
-it('can parse response', () => {
-  const r = parser({ content, channel }).map(p => ({ ...p, start: p.start.toJSON(), stop: p.stop.toJSON() }))
+it('can parse response', async () => {
+  const r = (await parser({ content, channel, date })).map(p => ({ ...p, start: p.start.toJSON(), stop: p.stop.toJSON() }))
   expect(r.map(p => [p.title, p.season, p.episode, p.premiere])).toEqual([
     ['Tg5', null, null, undefined],
     ['Tutto per la mia famiglia', '2', '119', 'Prima TV'],
     ['Forum', null, null, undefined]
   ])
   expect(r[1]).toMatchObject({ description: 'Omer e Ogulcan affrontano una dura giornata.', start: '2026-12-10T20:21:00.000Z', stop: '2026-12-10T21:14:00.000Z' })
-  expect(parser({ content, channel: { site_id: 'LB' } }).map(p => [p.title, p.season, p.episode])).toEqual([['The Big Bang Theory', '2', '17'], ['Drive up', null, null]])
+  expect((await parser({ content, channel: { site_id: 'LB' }, date })).map(p => [p.title, p.season, p.episode])).toEqual([['The Big Bang Theory', '2', '17'], ['Drive up', null, null]])
 })
 
-it('drops the age notes from the synopsis', () => {
-  const one = d => parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [{ title: 'Film', description: d, startTime: '2026-12-10T20:00:00.000Z', endTime: '2026-12-10T22:00:00.000Z' }] }] } }), channel })[0].description
-  expect(one('[Azione] - Una squadra in missione. Regia di W. Eubank; USA 2024 PUÒ NUOCERE AI MINORI.')).toBe('Una squadra in missione. Regia di W. Eubank; USA 2024')
-  expect(one('Trama. VISIONE CONSIGLIATA AL SOLO PUBBLICO ADULTO. VIETATO AI MINORI DI 14 ANNI.')).toBe('Trama.')
-  expect(one('VISIONE ADATTA A TUTTI.')).toBe(null)
+it('drops the age notes from the synopsis', async () => {
+  const one = async d => (await parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [{ title: 'Film', description: d, startTime: '2026-12-10T20:00:00.000Z', endTime: '2026-12-10T22:00:00.000Z' }] }] } }), channel }))[0].description
+  expect(await one('[Azione] - Una squadra in missione. Regia di W. Eubank; USA 2024 PUÒ NUOCERE AI MINORI.')).toBe('Una squadra in missione. Regia di W. Eubank; USA 2024')
+  expect(await one('Trama. VISIONE CONSIGLIATA AL SOLO PUBBLICO ADULTO. VIETATO AI MINORI DI 14 ANNI.')).toBe('Trama.')
+  expect(await one('VISIONE ADATTA A TUTTI.')).toBe(null)
 })
 
-it('marks films', () => {
-  const one = (d, t) => parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [{ title: 'X', description: d, editorialType: t, startTime: '2026-12-10T20:00:00.000Z', endTime: '2026-12-10T22:00:00.000Z' }] }] } }), channel })[0].category
-  expect([one('[Azione] - Una squadra.', null), one('Trama.', 'Movie'), one('Trama.', 'Full Episode')]).toEqual([['Film', 'Azione'], 'Film', undefined])
+it('marks films', async () => {
+  const one = async (d, t) => (await parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [{ title: 'X', description: d, editorialType: t, startTime: '2026-12-10T20:00:00.000Z', endTime: '2026-12-10T22:00:00.000Z' }] }] } }), channel }))[0].category
+  expect(await Promise.all([one('[Azione] - Una squadra.', null), one('Trama.', 'Movie'), one('Trama.', 'Full Episode')])).toEqual([['Film', 'Azione'], 'Film', undefined])
 })
 
-it('can handle empty guide', () => {
-  expect(parser({ content: '{"data":{"getEpgPageV2":null}}', channel })).toEqual([])
-  expect(parser({ content, channel: { site_id: 'XX' } })).toEqual([])
+it('can handle empty guide', async () => {
+  expect(await parser({ content: '{"data":{"getEpgPageV2":null}}', channel })).toEqual([])
+  expect(await parser({ content, channel: { site_id: 'XX' } })).toEqual([])
+})
+
+it('takes the big still of each programme from the listings feed; without it, no picture', async () => {
+  const r = await parser({ content, channel, date })
+  expect(r.map(p => p.image)).toEqual([null, 'https://example.com/big.jpg', null])
+  expect((await parser({ content, channel: { site_id: 'LB' }, date })).map(p => p.image)).toEqual([null, null])
 })

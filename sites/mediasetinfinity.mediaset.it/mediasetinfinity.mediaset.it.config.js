@@ -1,3 +1,4 @@
+const axios = require('axios')
 const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
 
@@ -39,9 +40,10 @@ module.exports = {
     const variables = JSON.stringify({ s: start.toISOString(), e: start.add(1, 'd').toISOString() })
     return `https://frontier.api-graph.mediaset.it/?query=${encodeURIComponent(QUERY)}&variables=${encodeURIComponent(variables)}`
   },
-  parser({ content, channel }) {
+  async parser({ content, channel, date }) {
     const station = findStations(JSON.parse(content)).find(s => s.callSign === channel.site_id)
     if (!station) return []
+    const images = await getImages(channel.site_id, date)
 
     return (station.listings || [])
       .filter(l => l.title && l.startTime && l.endTime)
@@ -57,10 +59,33 @@ module.exports = {
           season: episode && !season ? '0' : season,
           episode,
           start: dayjs.utc(l.startTime),
-          stop: dayjs.utc(l.endTime)
+          stop: dayjs.utc(l.endTime),
+          image: images.get(dayjs.utc(l.startTime).valueOf()) || null
         }
       })
   }
+}
+
+// Our fork: the GraphQL guide has no pictures; the public listings feed of the same channel has one per programme
+// (a still, 16:9). One request per channel per day, matched on the start time. If it fails, the guide goes on without.
+const FEED = 'https://feed.entertainment.tv.theplatform.eu/f/PR1GhC/mediaset-prod-all-listings-v2'
+const IMAGE_KEYS = ['image_keyframe_poster-1280x720', 'image_keyframe_poster', 'image_horizontal_cover']
+async function getImages(callSign, date) {
+  const images = new Map()
+  if (!date) return images
+  const start = dayjs.utc(date).startOf('d')
+  try {
+    const { data } = await axios.get(`${FEED}?byCallSign=${callSign}&byListingTime=${start.valueOf()}~${start.add(1, 'd').valueOf()}`, { timeout: 15000 })
+    for (const e of (data && data.entries) || [])
+      for (const l of e.listings || []) {
+        const t = (l.program && l.program.thumbnails) || {}
+        const key = IMAGE_KEYS.find(k => t[k] && t[k].url)
+        if (key && l.startTime) images.set(l.startTime, t[key].url)
+      }
+  } catch {
+    // no pictures this time
+  }
+  return images
 }
 
 // the channels sit deep inside the page structure: take every object that has callSign and listings
