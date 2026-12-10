@@ -93,7 +93,7 @@ function skyIt(e) {
   if (season && String(season).length > 2) season = null
   if (episode && String(episode).length > 3) episode = null
   const previouslyShown = (puntata && replica(puntata[0], e.st * 1000)) || undefined
-  return { title: titolo, description: trama || null, season, episode, previouslyShown, premiere: prima ? 'Prima TV' : undefined, category: e.eg === 3 && !episode ? 'Film' : undefined }
+  return { title: titolo, description: trama || null, season, episode, previouslyShown, premiere: prima ? 'Prima TV' : undefined, category: e.eg === 3 && !episode ? (FILM_GENRES[e.esg] ? ['Film', FILM_GENRES[e.esg]] : 'Film') : undefined }
 }
 
 // titles written ALL IN CAPITALS ("THE BIG BANG THEORY") -> "The Big Bang Theory"; words with digits ("TG2") are kept
@@ -108,5 +108,10 @@ function fixCaps(title) {
     })
     .join(' ')
 }
+
+// Sky film sub-genre codes (esg when eg = 3). Sky does not publish the table: read by comparing the same films with the
+// genre in words given by guidatv.sky.it (3 days, 32 channels); only codes that matched clearly. Unknown codes: just "Film".
+const FILM_GENRES = { 1: 'Drammatico', 2: 'Commedia', 3: 'Romantico', 4: 'Azione', 5: 'Fantascienza', 8: 'Fantastico', 9: 'Avventura',
+  12: 'Horror', 13: 'Animazione', 14: 'Thriller', 17: 'Biografico' }
 
 module.exports = { italiano, accenti, anteprime, skyIt, fixCaps, replica }
