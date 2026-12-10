@@ -69,7 +69,8 @@ module.exports = {
 // Our fork: the GraphQL guide has no pictures; the public listings feed of the same channel has one per programme
 // (a still, 16:9). One request per channel per day, matched on the start time. If it fails, the guide goes on without.
 const FEED = 'https://feed.entertainment.tv.theplatform.eu/f/PR1GhC/mediaset-prod-all-listings-v2'
-const IMAGE_KEYS = ['image_keyframe_poster-1280x720', 'image_keyframe_poster', 'image_horizontal_cover']
+// only the still: the horizontal cover often has the title printed on it (and sometimes is not even this episode's)
+const IMAGE_KEYS = ['image_keyframe_poster-1280x720', 'image_keyframe_poster']
 async function getImages(callSign, date) {
   const images = new Map()
   if (!date) return images
