@@ -34,7 +34,7 @@ module.exports = {
         stop: parseSlotStop(item, start),
         url: parseURL(item),
         image: parseImage(item),
-        keywords: parseKeywords(item),
+        keywords: parseKeywords(item, title),
         video: parseVideo(item),
         // first broadcast: Sky writes "1^TV" only in the full event title, the primeVision field is always false (our fork only)
         premiere: /1\^\s*TV/i.test(item.epgEventTitle || '') ? 'Prima TV' : undefined
@@ -170,9 +170,11 @@ function parseEpisode(item) {
   return item.content.episodeNumber
 }
 
-// Sky marks live events with programHighlights = 'L'
-function parseKeywords(item) {
-  return item.programHighlights === 'L' ? ['live'] : []
+// Sky marks live events with programHighlights = 'L'; its football studio shows get the same flag and the same
+// fields as the matches, so they are told apart by name (our fork only)
+const STUDIO = /^(Anteprima )?Sky (Calcio|Saturday Night|Sunday Football)\b/i
+function parseKeywords(item, title) {
+  return item.programHighlights === 'L' && !STUDIO.test(title) ? ['live'] : []
 }
 
 // the event is also broadcast in 4K (it is on the Sky Sport 4K channel at the same time)

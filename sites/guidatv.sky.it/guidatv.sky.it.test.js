@@ -91,3 +91,13 @@ it('ignores a kick-off written at the end of the slot', () => {
   expect(one('2026-12-10T17:00:00Z', '2026-12-10T19:55:00Z')).toBe('2026-12-10T17:00:00.000Z')
   expect(one('2026-12-10T19:00:00Z', '2026-12-11T00:30:00Z')).toBe('2026-12-10T19:55:00.000Z')
 })
+
+it('does not mark the football studio shows as live events', () => {
+  const one = title => parser({ content: JSON.stringify({ events: [{ eventTitle: title, eventSynopsis: '', programHighlights: 'L', starttime: '2026-12-12T19:00:00Z', endtime: '2026-12-12T19:40:00Z', content: { url: '/sport/x/y/1', genre: { name: 'Sport' }, subgenre: { name: 'Calcio' } } }] }) })[0].keywords
+  expect(one('Sky Saturday Night')).toEqual([])
+  expect(one("Sky Calcio - L'originale")).toEqual([])
+  expect(one('Sky Calcio Club Senza Giacca')).toEqual([])
+  expect(one('Sky Sunday Football Prepartita')).toEqual([])
+  expect(one('Como - Bologna')).toEqual(['live'])
+  expect(one('Diretta Gol Uel/ Uecl 10/12/2026')).toEqual(['live'])
+})
