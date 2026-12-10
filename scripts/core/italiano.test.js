@@ -26,6 +26,7 @@ it('joins a short preview to the show right after it', () => {
   expect(anteprime([p('Champions League Anteprima', 0, 45), p('Inter - Milan', 45, 150)]).length).toBe(2)   // long: a real show
   expect(anteprime([p('Foodish - Anteprima', 0, 5)]).length).toBe(1)                                         // nothing after it
   expect(anteprime([p('Foodish - Anteprima', 0, 5), p('Foodish', 20, 50)]).length).toBe(2)                  // not right after
+  expect(anteprime([p('Sport mediaset - anticipazione', 0, 2), p('Sport mediaset', 2, 30)]).map(x => x.start / m)).toEqual([0])
 })
 
 it('cleans sky.com events of Italian channels', () => {

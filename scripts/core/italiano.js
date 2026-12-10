@@ -40,7 +40,7 @@ function italiano(programma) {
 // A short "Anteprima" (preview, up to 10 minutes) right before the real show becomes part of it: the show starts
 // earlier and the preview row disappears ("Tg4 - Diario del giorno (Anteprima)" 15:26 + "Diario del giorno" 15:33
 // -> "Diario del giorno" 15:26). Long previews (pre-match shows) and previews with nothing right after stay.
-const ANTEPRIMA = /\banteprima\b/i
+const ANTEPRIMA = /\b(anteprima|anticipazione)\b/i   // "Diario del giorno - Anteprima", "Sport mediaset - anticipazione"
 function anteprime(programmi) {
   const lista = [...programmi].sort((a, b) => a.start - b.start)
   return lista.filter((p, k) => {
