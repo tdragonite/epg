@@ -61,14 +61,15 @@ function anteprime(programmi) {
   })
 }
 
-// "Puntata del 06/12/2026" on a show aired on 12/12 = a repeat: the date tells which episode it is and stays. The same
-// day or the night after (Porta a Porta at 00:00 with yesterday's date) says nothing and goes (our fork only)
+// "Puntata del 06/12/2026" on a show aired on 12/12 = a repeat: the date (XMLTV <previously-shown start="20261206"/>)
+// tells which episode it is. The same day or the night after (Porta a Porta at 00:00 with yesterday's date) is not
+// a repeat (our fork only)
 const DATA = /(\d{1,2})\/(\d{1,2})\/(\d{2,4})/
 function replica(testo, inizio) {
   const m = DATA.exec(testo || '')
   if (!m) return null
   const a = +m[3] < 100 ? 2000 + +m[3] : +m[3], giorno = Date.UTC(a, m[2] - 1, m[1])
-  return inizio - giorno > 1.5 * 86400000 ? `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${a}` : null
+  return inizio - giorno > 1.5 * 86400000 ? { start: `${a}${m[2].padStart(2, '0')}${m[1].padStart(2, '0')}` } : null
 }
 
 // sky.com, Italian channels (our fork only): "1^TV" at the end of the title = first broadcast; " (Diretta)" dropped;
@@ -88,10 +89,11 @@ function skyIt(e) {
   const se = /^S(\d+)\s*Ep\.?\s*(\d+)\b\s*-?\s*/.exec(trama) || /^Ep\.?\s*()(\d+)\b\s*-?\s*/.exec(trama)   // "Ep2 - ..."
   if (se) { season = season || se[1] || null; episode = episode || se[2]; trama = trama.slice(se[0].length) }
   const puntata = /^Puntata del \d{1,2}\/\d{1,2}\/\d{2,4}\s*-\s*/i.exec(trama)   // La7, after "S2026 Ep344"
-  if (puntata && !replica(puntata[0], e.st * 1000)) trama = trama.slice(puntata[0].length)
+  if (puntata) trama = trama.slice(puntata[0].length)
   if (season && String(season).length > 2) season = null
   if (episode && String(episode).length > 3) episode = null
-  return { title: titolo, description: trama || null, season, episode, premiere: prima ? 'Prima TV' : undefined, category: e.eg === 3 ? 'Film' : undefined }
+  const previouslyShown = (puntata && replica(puntata[0], e.st * 1000)) || undefined
+  return { title: titolo, description: trama || null, season, episode, previouslyShown, premiere: prima ? 'Prima TV' : undefined, category: e.eg === 3 ? 'Film' : undefined }
 }
 
 // titles written ALL IN CAPITALS ("THE BIG BANG THEORY") -> "The Big Bang Theory"; words with digits ("TG2") are kept

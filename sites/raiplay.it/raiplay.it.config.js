@@ -34,13 +34,12 @@ module.exports = {
       const name = cut ? item.program.name : item.name
       // "Prima Visione RAI" (only Rai 5 writes it, at the end of the title or in the description) (our fork only)
       const premiere = /Prima Visione/i.test(name + ' ' + (item.description || ''))
-      const repeat = replica(name, start.valueOf())   // the date leaves the title; on a repeat it goes to the description
-      const description = cleanDescription(item)
 
       programs.push({
         title: cleanTitle(premiere ? name.replace(/\s*Prima( Visione( RAI)?)?\s*$/i, '') : name),
         premiere: premiere ? 'Prima TV' : undefined,
-        description: repeat ? `Puntata del ${repeat}` + (description ? ` - ${description}` : '') : description,
+        description: cleanDescription(item),
+        previouslyShown: replica(name, start.valueOf()),   // the date leaves the title: on a repeat it stays here
         season: parseSeason(item),
         episode: parseEpisode(item),
         sub_title: item['episode_title'] || null,
