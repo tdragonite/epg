@@ -51,3 +51,16 @@ it('can handle empty guide', () => {
   })
   expect(result).toMatchObject([])
 })
+
+it('reads "S5 Ep2" and the listing synopsis (our fork only)', () => {
+  const l = (epg, short, desc, pdesc) => ({ mediasetlisting$epgTitle: epg, mediasetlisting$shortDescription: short, description: desc,
+    startTime: 1796908740000, endTime: 1796910300000, program: { title: 'x', description: pdesc } })
+  const content = JSON.stringify({ response: { entries: [{ listings: [
+    l('Forbidden Fruit - PrimaTv', 'S5 Ep2', 'trama', 'trama del programma'),
+    l('Tg5', '', 'Le notizie', undefined),
+    l('Drive up (it1)', '', '', undefined)
+  ] }] } })
+  const r = parser({ content })
+  expect(r.map(p => [p.title, p.season, p.episode, p.description])).toEqual([
+    ['Forbidden Fruit', '5', '2', 'trama del programma'], ['Tg5', null, null, 'Le notizie'], ['Drive up', null, null, null]])
+})

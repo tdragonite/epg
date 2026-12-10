@@ -48,3 +48,16 @@ it('can handle empty guide', () => {
   })
   expect(result).toMatchObject([])
 })
+
+it('cleans episode codes from titles (our fork only)', () => {
+  const ev = (name, extra) => ({ name, hour: '20:45', duration_in_minutes: '30 min', ...extra })
+  const content = JSON.stringify({ events: [
+    ev('Un posto al sole - Puntata del 10/12/2026 EP7089', { season: '30', episode: '7089' }),
+    ev('La Grande Vallata - Tre squaw in pericolo Episodio 62'),
+    ev("Ordine e Disordine - E1 - L'energia"),
+    ev('Evolution - Il viaggio di Darwin Puntata')
+  ] })
+  const r = parser({ content, date })
+  expect(r.map(p => p.title)).toEqual(['Un posto al sole', 'La Grande Vallata - Tre squaw in pericolo', "Ordine e Disordine - L'energia", 'Evolution - Il viaggio di Darwin'])
+  expect([r[0].season, r[0].episode]).toEqual(['30', '7089'])
+})

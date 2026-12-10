@@ -41,10 +41,10 @@ module.exports = {
 
       if (listing.program.title && listing.startTime && listing.endTime) {
         programs.push({
-          title: cleanTitle((title || subTitle).replace(/\s*[-–]?\s*Prima ?Tv\b/i, '')),
+          title: cleanTitle((title || subTitle).replace(/\s*[-–]?\s*Prima ?Tv\b/i, '').replace(/\s*\(it\d\)$/i, '')),
           premiere: /Prima ?Tv\b/i.test(title || subTitle) ? 'Prima TV' : undefined, // "Beautiful - PrimaTv" (our fork only)
           sub_title: title && title != subTitle ? subTitle : null,
-          description: listing.program.description || null,
+          description: listing.program.description || listing.description || null, // the listing's own synopsis fills the gaps (news, shows) (our fork only)
           category: listing.program.mediasetprogram$skyGenre || null,
           season: episode && !season ? '0' : season,
           episode: episode,
@@ -65,13 +65,13 @@ function parseTime(timestamp) {
 
 function parseSeason(item) {
   if (!item.mediasetlisting$shortDescription) return null
-  const season = item.mediasetlisting$shortDescription.match(/S(\d+)\s/)
+  const season = item.mediasetlisting$shortDescription.match(/\bS(\d+)\b/)
   return season ? season[1] : null
 }
 
 function parseEpisode(item) {
   if (!item.mediasetlisting$shortDescription) return null
-  const episode = item.mediasetlisting$shortDescription.match(/Ep(\d+)\s/)
+  const episode = item.mediasetlisting$shortDescription.match(/\bEp(\d+)\b/) // "S5 Ep2" has nothing after the number (our fork only)
   return episode ? episode[1] : null
 }
 

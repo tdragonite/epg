@@ -78,7 +78,7 @@ function parseSeason(item) {
 
 function parseEpisode(item) {
   if (!item.episode) return null
-  if (String(item.episode).length > 3) return null
+  if (String(item.episode).length > 4) return null // "Un posto al sole" is past episode 7000
   return item.episode
 }
 
@@ -90,6 +90,9 @@ function cleanTitle(title) {
       .trim()
       .replace(/\s*[-–]?\s*Puntata del \d{1,2}\/\d{1,2}\/\d{2,4}/i, '')
       .replace(/\s+S\d+E\d+\b/, '')
+      .replace(/\s+(?:EP|Episodio\s)\d+$/i, '') // "Un posto al sole EP7089", "... Episodio 62"
+      .replace(/\s*[-–]\s*E\d+(?=\s*[-–]|$)/, '') // "Ordine e Disordine - E1 - L'energia"
+      .replace(/\s+Puntata$/i, '')
       .replace(/\s*(?:[-–]\s*|\bdel\s+)?\d{1,2}\/\d{1,2}\/\d{2,4}$/i, '')
       .replace(/(\s*[-–]\s*){2,}/g, ' - ')
       .replace(/\s+[-–]\s*$/, '')
