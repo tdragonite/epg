@@ -2,7 +2,7 @@ import { Logger, Timer, Collection, Template } from '@freearhey/core'
 import epgGrabber, { EPGGrabber, EPGGrabberMock } from 'epg-grabber'
 import { CurlBody } from 'curl-generator/dist/bodies/body'
 import { Channel, Guide, Program } from '../../models'
-import { italiano } from '../../core/italiano'   // our fork only: accents and descriptions of Italian guides
+import { italiano, anteprime } from '../../core/italiano'   // our fork only: accents and descriptions of Italian guides
 import { SocksProxyAgent } from 'socks-proxy-agent'
 import defaultConfig from '../../default.config'
 import pLimit from 'p-limit'
@@ -288,8 +288,8 @@ async function main() {
         }
       )
 
-      const _programs = new Collection<epgGrabber.Program>(channelPrograms).map<Program>(
-        program => new Program(italiano(program.toObject()))
+      const _programs = new Collection<Program>(   // our fork only: Italian accents, then short previews joined to the show
+        anteprime(channelPrograms.map(program => italiano(program.toObject()))).map(object => new Program(object))
       )
 
       programs.concat(_programs)

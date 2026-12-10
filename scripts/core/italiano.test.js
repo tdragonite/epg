@@ -1,4 +1,4 @@
-const { italiano, accenti } = require('./italiano')
+const { italiano, accenti, anteprime } = require('./italiano')
 
 it('turns apostrophes into accents only where it is sure', () => {
   expect(accenti("Ok il prezzo e' giusto!")).toBe('Ok il prezzo è giusto!')
@@ -17,4 +17,13 @@ it('drops a description equal to the title', () => {
   expect(p.descriptions).toEqual([])
   const q = italiano({ titles: [{ value: 'Tg5', lang: 'it' }], descriptions: [{ value: "Notizie, cio' che conta", lang: 'it' }] })
   expect(q.descriptions[0].value).toBe('Notizie, ciò che conta')
+})
+
+it('joins a short preview to the show right after it', () => {
+  const m = 60000, p = (t, a, b, ch = 'Rete4.it') => ({ channel: ch, titles: [{ value: t, lang: 'it' }], start: a * m, stop: b * m })
+  const r = anteprime([p('Diario del giorno', 33, 60), p('Tg4 - Diario del giorno (Anteprima)', 26, 33), p('Tg4', 60, 90)])
+  expect(r.map(x => [x.titles[0].value, x.start / m])).toEqual([['Diario del giorno', 26], ['Tg4', 60]])
+  expect(anteprime([p('Champions League Anteprima', 0, 45), p('Inter - Milan', 45, 150)]).length).toBe(2)   // long: a real show
+  expect(anteprime([p('Foodish - Anteprima', 0, 5)]).length).toBe(1)                                         // nothing after it
+  expect(anteprime([p('Foodish - Anteprima', 0, 5), p('Foodish', 20, 50)]).length).toBe(2)                  // not right after
 })
