@@ -36,10 +36,13 @@ module.exports = {
       const premiere = /Prima Visione/i.test(name + ' ' + (item.description || ''))
       const sport = parseSport(item)
       const previouslyShown = replica(name, start.valueOf())   // the date leaves the title: on a repeat it stays here
+      // RaiPlay does not mark first broadcasts of series: the first episode in prime time (20:30-23:00) is taken as one
+      const hm = start.format('HH:mm')
+      const firstEpisode = parseEpisode(item) === '1' && hm >= '20:30' && hm < '23:00' && !previouslyShown
 
       programs.push({
         title: sport ? sport.title : cleanTitle(premiere ? name.replace(/\s*Prima( Visione( RAI)?)?\s*$/i, '') : name),
-        premiere: premiere ? 'Prima TV' : undefined,
+        premiere: premiere || firstEpisode ? 'Prima TV' : undefined,
         description: cleanDescription(item),
         previouslyShown,
         season: parseSeason(item),

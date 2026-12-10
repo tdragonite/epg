@@ -89,3 +89,10 @@ it('reads sports events as live, with the match as title and the competition', a
     ['Domenica Sportiva', undefined, undefined]
   ])
 })
+
+it('takes the first episode of a series in prime time as a first broadcast, not the repeats at night', async () => {
+  const ev = (hour, episode) => ({ name: 'F.B.I. S8E' + episode + ' - Sovversione', season: '8', episode, hour, duration_in_minutes: '50 min' })
+  const content = JSON.stringify({ events: [ev('02:30', '1'), ev('21:20', '1'), ev('22:10', '2')] })
+  const r = await parser({ content, date: dayjs.utc('2026-12-12', 'YYYY-MM-DD') })
+  expect(r.map(p => p.premiere)).toEqual([undefined, 'Prima TV', undefined])
+})
