@@ -1,3 +1,4 @@
+const axios = require('axios')
 const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
 const timezone = require('dayjs/plugin/timezone')
@@ -15,13 +16,13 @@ module.exports = {
       'DD-MM-YYYY'
     )}.json`
   },
-  parser: function ({ content, date }) {
+  async parser({ content, date }) {
     const programs = []
     const data = JSON.parse(content)
     if (!data.events) return programs
 
-    data.events.forEach(item => {
-      if (!item.name || !item.hour || !item.duration_in_minutes) return
+    for (const item of data.events) {
+      if (!item.name || !item.hour || !item.duration_in_minutes) continue
       const start = parseStart(item, date)
       const duration = parseInt(item.duration_in_minutes)
       const stop = start.add(duration, 'm')
@@ -36,15 +37,29 @@ module.exports = {
         season: parseSeason(item),
         episode: parseEpisode(item),
         sub_title: item['episode_title'] || null,
+        category: duration >= 60 && (await typology(item)) === 'Film' ? 'Film' : undefined,
         url: parseURL(item),
         start,
         stop,
         image: parseImage(item)
       })
-    })
+    }
 
     return programs
   }
+}
+
+// typology of the programme ("Film", "Serie TV", "Programmi Tv"...) from its RaiPlay page; about 6 films in 10 have one
+// (our fork only). Asked once per programme per run.
+const typologies = new Map()
+function typology(item) {
+  const page = item.program && item.program.path_id
+  if (!page) return null
+  if (!typologies.has(page))
+    typologies.set(page, axios.get(`https://www.raiplay.it${page}`, { timeout: 15000 })
+      .then(r => (r.data && r.data.program_info && r.data.program_info.typology) || null)
+      .catch(() => null))
+  return typologies.get(page)
 }
 
 function parseStart(item, date) {

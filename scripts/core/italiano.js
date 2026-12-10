@@ -55,7 +55,7 @@ function anteprime(programmi) {
 // sky.com, Italian channels (our fork only): "1^TV" at the end of the title = first broadcast; " (Diretta)" dropped;
 // a long title cut with "..." goes on at the start of the synopsis ("Italia per due: Consigli..." + "... disordinati di
 // viaggio. S1 Ep15 ...") and is sewn back; season/episode missing in the fields are read from the start of the synopsis
-// ("S9 Ep12 ...", "Ep. 4 - ..."), which is then dropped there. A year is not a season.
+// ("S9 Ep12 ...", "Ep. 4 - ..."), which is then dropped there. A year is not a season. Genre code 3 = film.
 function skyIt(e) {
   let titolo = (e.t || '').trim(), trama = (e.sy || '').trim(), prima = false
   if (/\s*-?\s*1\^\s*TV\s*$/i.test(titolo)) { prima = true; titolo = titolo.replace(/\s*-?\s*1\^\s*TV\s*$/i, '') }
@@ -70,7 +70,7 @@ function skyIt(e) {
   if (se) { season = season || se[1] || null; episode = episode || se[2]; trama = trama.slice(se[0].length) }
   if (season && String(season).length > 2) season = null
   if (episode && String(episode).length > 3) episode = null
-  return { title: titolo, description: trama || null, season, episode, premiere: prima ? 'Prima TV' : undefined }
+  return { title: titolo, description: trama || null, season, episode, premiere: prima ? 'Prima TV' : undefined, category: e.eg === 3 ? 'Film' : undefined }
 }
 
 module.exports = { italiano, accenti, anteprime, skyIt }

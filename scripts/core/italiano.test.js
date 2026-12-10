@@ -39,4 +39,5 @@ it('cleans sky.com events of Italian channels', () => {
   expect([g.season, g.episode, g.description]).toEqual([1, 8, 'Dipendenze - Julie'])   // the fields win over the text
   expect(skyIt({ t: 'Per un pugno di Giada', sy: 'Ep. 4 - Una squadra' })).toMatchObject({ season: null, episode: '4', description: 'Una squadra' })
   expect(skyIt({ t: 'Gara', sy: 'Diretta', seasonnumber: 2026, episodenumber: 46 })).toMatchObject({ season: null, episode: 46 })
+  expect([skyIt({ t: 'The painter', eg: 3 }).category, skyIt({ t: 'Tg', eg: 5 }).category]).toEqual(['Film', undefined])
 })

@@ -93,6 +93,7 @@ module.exports = {
           season: it ? it.season : event.seasonnumber,
           episode: it ? it.episode : event.episodenumber,
           premiere: it ? it.premiere : undefined,
+          category: it ? it.category : undefined,
           start,
           stop: end,
           icon: image,

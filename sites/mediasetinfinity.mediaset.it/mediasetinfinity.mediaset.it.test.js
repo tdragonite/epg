@@ -34,6 +34,11 @@ it('drops the age notes from the synopsis', () => {
   expect(one('VISIONE ADATTA A TUTTI.')).toBe(null)
 })
 
+it('marks films', () => {
+  const one = (d, t) => parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [{ title: 'X', description: d, editorialType: t, startTime: '2026-12-10T20:00:00.000Z', endTime: '2026-12-10T22:00:00.000Z' }] }] } }), channel })[0].category
+  expect([one('[Azione] - Una squadra.', null), one('Trama.', 'Movie'), one('Trama.', 'Full Episode')]).toEqual(['Film', 'Film', undefined])
+})
+
 it('can handle empty guide', () => {
   expect(parser({ content: '{"data":{"getEpgPageV2":null}}', channel })).toEqual([])
   expect(parser({ content, channel: { site_id: 'XX' } })).toEqual([])

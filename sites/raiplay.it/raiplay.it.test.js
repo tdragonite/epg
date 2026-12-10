@@ -1,4 +1,5 @@
 const { parser, url } = require('./raiplay.it.config.js')
+const axios = require('axios')
 const fs = require('fs')
 const path = require('path')
 const dayjs = require('dayjs')
@@ -6,6 +7,9 @@ const utc = require('dayjs/plugin/utc')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
 dayjs.extend(customParseFormat)
 dayjs.extend(utc)
+
+jest.mock('axios')
+axios.get.mockImplementation(u => Promise.resolve({ data: { program_info: { typology: u.includes('film') ? 'Film' : 'Serie TV' } } }))
 
 const date = dayjs.utc('2022-05-03', 'YYYY-MM-DD')
 const channel = {
@@ -17,9 +21,9 @@ it('can generate valid url', () => {
   expect(url({ channel, date })).toBe('https://www.raiplay.it/palinsesto/app/rai-2/03-05-2022.json')
 })
 
-it('can parse response', () => {
+it('can parse response', async () => {
   const content = fs.readFileSync(path.resolve(__dirname, '__data__/content.json'))
-  const result = parser({ content, date }).map(p => {
+  const result = (await parser({ content, date })).map(p => {
     p.start = p.start.toJSON()
     p.stop = p.stop.toJSON()
 
@@ -42,14 +46,14 @@ it('can parse response', () => {
   ])
 })
 
-it('can handle empty guide', () => {
-  const result = parser({
+it('can handle empty guide', async () => {
+  const result = await parser({
     content: fs.readFileSync(path.resolve(__dirname, '__data__/no_content.json'))
   })
   expect(result).toMatchObject([])
 })
 
-it('cleans episode codes from titles (our fork only)', () => {
+it('cleans episode codes from titles (our fork only)', async () => {
   const ev = (name, extra) => ({ name, hour: '20:45', duration_in_minutes: '30 min', ...extra })
   const content = JSON.stringify({ events: [
     ev('Un posto al sole - Puntata del 10/12/2026 EP7089', { season: '30', episode: '7089' }),
@@ -57,7 +61,13 @@ it('cleans episode codes from titles (our fork only)', () => {
     ev("Ordine e Disordine - E1 - L'energia"),
     ev('Evolution - Il viaggio di Darwin Puntata')
   ] })
-  const r = parser({ content, date })
+  const r = await parser({ content, date })
   expect(r.map(p => p.title)).toEqual(['Un posto al sole', 'La Grande Vallata - Tre squaw in pericolo', "Ordine e Disordine - L'energia", 'Evolution - Il viaggio di Darwin'])
   expect([r[0].season, r[0].episode]).toEqual(['30', '7089'])
+})
+
+it('marks films from the programme page, only for long events (our fork only)', async () => {
+  const ev = (name, min, page) => ({ name, hour: '21:20', duration_in_minutes: `${min} min`, program: { path_id: page } })
+  const content = JSON.stringify({ events: [ev('Fuga in Normandia', 105, '/programmi/film1.json'), ev('DOC', 50, '/programmi/film2.json'), ev('Blue Bloods', 90, '/programmi/bb.json'), ev('The painter', 103)] })
+  expect((await parser({ content, date })).map(p => p.category)).toEqual(['Film', undefined, undefined, undefined])
 })

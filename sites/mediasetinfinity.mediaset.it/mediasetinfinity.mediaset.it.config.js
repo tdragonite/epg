@@ -10,7 +10,7 @@ dayjs.extend(utc)
 const QUERY = `query Guida($s: String!, $e: String!) { getEpgPageV2(startISODateTime: $s, endISODateTime: $e) {
   areaContainersConnection { areaContainers { ... on AreaContainer { areas { sections { ... on Section { collections {
   ... on Collection { itemsConnection { items { ... on StationItem { callSign listings {
-  title shortDescription description startTime endTime } } } } } } } } } } } } } }`.replace(/\s+/g, ' ')
+  title shortDescription description editorialType startTime endTime } } } } } } } } } } } } } }`.replace(/\s+/g, ' ')
 
 // age notes in capitals inside the synopsis: "VISIONE ADATTA A TUTTI.", "VISIONE CONSIGLIATA AL SOLO PUBBLICO ADULTO.",
 // "PUÒ NUOCERE AI MINORI.", "VIETATO AI MINORI DI 14 ANNI."
@@ -41,6 +41,7 @@ module.exports = {
         return {
           title: cleanTitle(l.title.replace(/\s*[-–]?\s*Prima ?Tv\b/i, '').replace(/\s*\(it\d\)$/i, '')),
           premiere: /Prima ?Tv\b/i.test(l.title) ? 'Prima TV' : undefined,   // "Beautiful - PrimaTv"
+          category: l.editorialType === 'Movie' || /^\[[^\]]+\]\s*-/.test(l.description || '') ? 'Film' : undefined,   // films: "Movie" (2 in 3) or "[Azione] - ..." (all)
           description: (l.description || '').replace(AGE_NOTE, ' ').trim() || null,
           season: episode && !season ? '0' : season,
           episode,
