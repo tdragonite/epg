@@ -10,6 +10,7 @@ dayjs.extend(utc)
 
 doFetch.setCheckResult(false).setDebugger(debug)
 
+const { skyIt } = require('../../scripts/core/italiano')   // our fork only: Italian channels
 const ATLANTIS_API_ENDPOINT = 'https://atlantis.epgsky.com/as'
 const CHANNELS_FILE = path.join(__dirname, 'sky.com.channels.xml')
 const HAWK_API_ENDPOINT = 'https://awk.epgsky.com/hawk/linear'
@@ -83,12 +84,15 @@ module.exports = {
         // end them 2h15 after the start, like the Sky Sport slots (our fork only)
         const live = /\s*\(live\)$/i.test(event.t || '')
         const end = live && start.add(8100, 's').isBefore(stop) ? start.add(8100, 's') : stop
+        // Italian channels: first broadcasts, cut titles, season/episode from the synopsis (our fork only)
+        const it = !live && channel.site_id.startsWith('IT#') ? skyIt(event) : null
         programs.push({
-          title: live ? event.t.replace(/\s*\(live\)$/i, '').replace(/ v /, ' - ') : event.t,
+          title: live ? event.t.replace(/\s*\(live\)$/i, '').replace(/ v /, ' - ') : it ? it.title : event.t,
           keywords: live ? ['live'] : [],
-          description: event.sy,
-          season: event.seasonnumber,
-          episode: event.episodenumber,
+          description: it ? it.description : event.sy,
+          season: it ? it.season : event.seasonnumber,
+          episode: it ? it.episode : event.episodenumber,
+          premiere: it ? it.premiere : undefined,
           start,
           stop: end,
           icon: image,

@@ -1,4 +1,4 @@
-const { italiano, accenti, anteprime } = require('./italiano')
+const { italiano, accenti, anteprime, skyIt } = require('./italiano')
 
 it('turns apostrophes into accents only where it is sure', () => {
   expect(accenti("Ok il prezzo e' giusto!")).toBe('Ok il prezzo è giusto!')
@@ -26,4 +26,16 @@ it('joins a short preview to the show right after it', () => {
   expect(anteprime([p('Champions League Anteprima', 0, 45), p('Inter - Milan', 45, 150)]).length).toBe(2)   // long: a real show
   expect(anteprime([p('Foodish - Anteprima', 0, 5)]).length).toBe(1)                                         // nothing after it
   expect(anteprime([p('Foodish - Anteprima', 0, 5), p('Foodish', 20, 50)]).length).toBe(2)                  // not right after
+})
+
+it('cleans sky.com events of Italian channels', () => {
+  expect(skyIt({ t: 'Cortesie per gli ospiti - 1^TV', sy: 'S23 Ep19 Sofia e Laura vs Alessandro - La tradizione' }))
+    .toEqual({ title: 'Cortesie per gli ospiti', description: 'Sofia e Laura vs Alessandro - La tradizione', season: '23', episode: '19', premiere: 'Prima TV' })
+  expect(skyIt({ t: 'Italia per due: Consigli... 1^TV', sy: '... disordinati di viaggio. S1 Ep15 Torino - Benedetta e Fabio' }))
+    .toEqual({ title: 'Italia per due: Consigli disordinati di viaggio', description: 'Torino - Benedetta e Fabio', season: '1', episode: '15', premiere: 'Prima TV' })
+  expect(skyIt({ t: 'TG24 Buongiorno (Diretta)', sy: 'Le notizie' }).title).toBe('TG24 Buongiorno')
+  const g = skyIt({ t: "L'investigatore Wolfe", sy: 'S1 Ep10 Dipendenze - Julie', seasonnumber: 1, episodenumber: 8 })
+  expect([g.season, g.episode, g.description]).toEqual([1, 8, 'Dipendenze - Julie'])   // the fields win over the text
+  expect(skyIt({ t: 'Per un pugno di Giada', sy: 'Ep. 4 - Una squadra' })).toMatchObject({ season: null, episode: '4', description: 'Una squadra' })
+  expect(skyIt({ t: 'Gara', sy: 'Diretta', seasonnumber: 2026, episodenumber: 46 })).toMatchObject({ season: null, episode: 46 })
 })
