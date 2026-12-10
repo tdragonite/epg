@@ -6,7 +6,7 @@ const PAROLE = {
   perche: 'perché', poiche: 'poiché', finche: 'finché', benche: 'benché', affinche: 'affinché', nonche: 'nonché', sicche: 'sicché',
   lunedi: 'lunedì', martedi: 'martedì', mercoledi: 'mercoledì', giovedi: 'giovedì', venerdi: 'venerdì'
 }
-const PAROLA = /(?<![\p{L}'])(\p{L}+)'(?=$|[\s.,;:!?)»"…-])/gu
+const PAROLA = /(?<!\p{L})(\p{L}+)'(?=$|[\s.,;:!?)»"…-])/gu   // also after an elision: c'e', dell'Unita'
 const VIRGOLETTE = /(^|[\s(«"])'\p{L}/u   // an opening single quote: then "xxxta'" may be the closing one
 
 function maiuscole(modello, parola) {

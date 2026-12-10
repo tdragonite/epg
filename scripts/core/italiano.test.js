@@ -9,6 +9,7 @@ it('turns apostrophes into accents only where it is sure', () => {
   expect(accenti("Con 'la sua amica' e l'altra")).toBe("Con 'la sua amica' e l'altra")
   expect(accenti("Ospite 'Gene' e 'la realta'")).toBe("Ospite 'Gene' e 'la realta'")
   expect(accenti("dell'auto")).toBe("dell'auto")
+  expect(accenti("C'e' tensione dell'Unita' per un'attivita'")).toBe("C'è tensione dell'Unità per un'attività")
 })
 
 it('drops a description equal to the title', () => {
