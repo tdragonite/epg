@@ -37,7 +37,7 @@ it('joins a short preview to the show right after it', () => {
 })
 
 it('cleans sky.com events of Italian channels', () => {
-  expect(skyIt({ t: 'Tg La7', sy: 'Puntata del 10/12/2026 - Le notizie del giorno.' }).description).toBe('Le notizie del giorno.')
+  expect(skyIt({ t: 'Tg La7', sy: 'S2026 Ep344 Puntata del 10/12/2026 - Le notizie del giorno.' }).description).toBe('Le notizie del giorno.')
   expect(skyIt({ t: 'Il Delitto Mattei', sy: 'Ep2 - Scritta da Didi Gnocchi' })).toMatchObject({ description: 'Scritta da Didi Gnocchi', episode: '2' })
   expect(skyIt({ t: 'Cortesie per gli ospiti - 1^TV', sy: 'S23 Ep19 Sofia e Laura vs Alessandro - La tradizione' }))
     .toEqual({ title: 'Cortesie per gli ospiti', description: 'Sofia e Laura vs Alessandro - La tradizione', season: '23', episode: '19', premiere: 'Prima TV' })

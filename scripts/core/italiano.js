@@ -75,9 +75,9 @@ function skyIt(e) {
     trama = m[2].trim()
   }
   let season = e.seasonnumber || null, episode = e.episodenumber || null
-  trama = trama.replace(/^Puntata del \d{1,2}\/\d{1,2}\/\d{2,4}\s*-\s*/i, '')   // La7: "Puntata del 10/12/2026 - ..."
   const se = /^S(\d+)\s*Ep\.?\s*(\d+)\b\s*-?\s*/.exec(trama) || /^Ep\.?\s*()(\d+)\b\s*-?\s*/.exec(trama)   // "Ep2 - ..."
   if (se) { season = season || se[1] || null; episode = episode || se[2]; trama = trama.slice(se[0].length) }
+  trama = trama.replace(/^Puntata del \d{1,2}\/\d{1,2}\/\d{2,4}\s*-\s*/i, '')   // La7: "Puntata del 10/12/2026 - ..." (after "S2026 Ep344")
   if (season && String(season).length > 2) season = null
   if (episode && String(episode).length > 3) episode = null
   return { title: titolo, description: trama || null, season, episode, premiere: prima ? 'Prima TV' : undefined, category: e.eg === 3 ? 'Film' : undefined }
