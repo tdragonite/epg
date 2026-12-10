@@ -11,7 +11,7 @@ dayjs.extend(utc)
 doFetch.setCheckResult(false).setDebugger(debug)
 
 const { skyIt } = require('../../scripts/core/italiano')   // our fork only: Italian channels
-const superguida = require('../../scripts/core/superguida')   // our fork only: pictures Sky lacks, Italian channels
+const wbd = require('../../scripts/core/wbd')   // our fork only: pictures Sky lacks, Warner Bros. Discovery channels
 const ATLANTIS_API_ENDPOINT = 'https://atlantis.epgsky.com/as'
 const CHANNELS_FILE = path.join(__dirname, 'sky.com.channels.xml')
 const HAWK_API_ENDPOINT = 'https://awk.epgsky.com/hawk/linear'
@@ -326,7 +326,8 @@ function skyImage(uuid, channel) {
 // Our fork only (Italian channels): Sky gives a picture code for every programme, but for many (most often Discovery
 // shows) there is no picture behind it, sometimes for 10 episodes out of 11. Keep only pictures that exist; otherwise
 // the picture of another broadcast with the same title on the same channel, any day of the grab (not the series code:
-// Sky gives two series codes to the same show, the picture can be under either); otherwise superguidatv.it.
+// Sky gives two series codes to the same show, the picture can be under either); otherwise, on the Warner Bros. Discovery
+// channels, the cover of the show from their sites (scripts/core/wbd.js).
 const imageChecks = new Map()
 function imageExists(url) {
   if (!imageChecks.has(url)) imageChecks.set(url, axios.head(url, { timeout: 15000 }).then(() => true, () => false))
@@ -358,7 +359,7 @@ async function italianImages(programs, channel, range) {
         break
       }
     }
-    if (!found) found = await superguida.image({ xmltvId: channel.xmltv_id, start: p.start, title: p.title })
+    if (!found) found = await wbd.image({ xmltvId: channel.xmltv_id, title: p.title })
     p.icon = p.image = found
   }))
 }

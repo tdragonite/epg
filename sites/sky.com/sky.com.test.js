@@ -430,3 +430,18 @@ it('keeps only pictures that exist; otherwise the same title on the same channel
   expect(r.map(p => p.image)).toEqual([good, good, null])
   expect(r[1].icon).toBe(good)
 })
+
+it('finds the show of a title among the Warner Bros. Discovery shows', () => {
+  const { match } = require('../../scripts/core/wbd')
+  const list = [
+    { title: 'Casa A Prima Vista', slug: 'casa-a-prima-vista', cover: 'a' },
+    { title: 'Fratelli di Crozza: tutte le puntate', slug: 'fratelli-di-crozza', cover: 'b' },
+    { title: 'Cash or Trash - Chi offre di più?', slug: 'cash-or-trash-chi-offre-di-pi', cover: 'c' },
+    { title: 'Bake Off Italia', slug: 'bake-off-italia', cover: 'd' }
+  ]
+  expect(match(list, 'Casa a prima vista').cover).toBe('a')
+  expect(match(list, 'Fratelli di Crozza').cover).toBe('b')
+  expect(match(list, "Cash or Trash - Chi offre di piu'?").cover).toBe('c')
+  expect(match(list, 'Bake Off Italia: dolci in forno').cover).toBe('d')
+  expect(match(list, 'Joseph')).toBe(null)
+})

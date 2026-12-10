@@ -5,7 +5,6 @@ const utc = require('dayjs/plugin/utc')
 dayjs.extend(utc)
 
 const { fixCaps } = require('../../scripts/core/italiano')
-const superguida = require('../../scripts/core/superguida')   // pictures the feed lacks (our fork only)
 
 // films: editorialType "Movie" (2 in 3) or a synopsis starting "[Azione] - ..." (all): category "Film" and the genre
 // ("Azione"), taken off the synopsis (our fork only)
@@ -46,7 +45,7 @@ module.exports = {
     if (!station) return []
     const images = await getImages(channel.site_id, date)
 
-    const programs = (station.listings || [])
+    return (station.listings || [])
       .filter(l => l.title && l.startTime && l.endTime)
       .map(l => {
         const short = l.shortDescription || ''   // "S5 Ep2", "S4 Ep9 La morte ci separa"
@@ -64,9 +63,6 @@ module.exports = {
           image: images.get(dayjs.utc(l.startTime).valueOf()) || null
         }
       })
-    for (const p of programs)
-      if (!p.image && date) p.image = await superguida.image({ xmltvId: channel.xmltv_id, start: p.start, title: p.title })
-    return programs
   }
 }
 
