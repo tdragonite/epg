@@ -71,3 +71,10 @@ it('can parse channel list', async () => {
     xmltv_id: 'SkySport24.it',
   })
 })
+
+it('reads the competition of live matches', () => {
+  const one = (title, synopsis, url) => parser({ content: JSON.stringify({ events: [{ eventTitle: title, eventSynopsis: synopsis, programHighlights: 'L', starttime: '2026-12-10T17:00:00Z', endtime: '2026-12-10T21:00:00Z', content: { url, genre: { name: 'Sport' }, subgenre: { name: 'Calcio' } } }] }) })[0].category
+  expect(one('Riga Fc - Atalanta', 'Cod. 419094 - UEFA Conference League - 5a giornata.', '/programmi-tv/calcio/x/1')).toEqual(['Sport/Calcio', 'UEFA Conference League'])
+  expect(one('Milan - Inter', 'Derby.', '/sport/serie-a-f/milan-inter/1')).toEqual(['Sport/Calcio', 'Serie A Femminile'])
+  expect(one('Sky Calcio Show', 'Studio.', '/sport/sky-calcio-show/x/1')).toBe('Sport/Calcio')
+})

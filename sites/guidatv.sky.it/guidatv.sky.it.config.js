@@ -27,7 +27,7 @@ module.exports = {
       programs.push({
         title,
         description: item.eventSynopsis,
-        category: parseCategory(item),
+        category: parseCompetition(item, title) ? [parseCategory(item), parseCompetition(item, title)] : parseCategory(item),
         season: parseSeason(item),
         episode: parseEpisode(item),
         start,
@@ -113,6 +113,18 @@ function parseSlotStop(item, start) {
   const cap = start.add(8100, 's')
 
   return cap.isBefore(stop) ? cap : stop
+}
+
+// live matches ("Home - Away"): the competition as a second category (our fork only). Sky writes it in the
+// synopsis ("Cod. 423740 - UEFA Europa League - 6a giornata") or in the url ("/sport/serie-c/...")
+function parseCompetition(item, title) {
+  if (item.programHighlights !== 'L' || !title.includes(' - ')) return null
+  const cod = /^Cod\. \d+ - (.+?) - /.exec(item.eventSynopsis || '')
+  if (cod) return cod[1].trim()
+  const slug = /^\/sport\/([a-z0-9-]+)\//.exec(item.content.url || '')
+  if (!slug) return null
+  return slug[1].replace(/-f$/, '-femminile').split('-')
+    .map(w => (/^(uefa|nba|[a-z]\d*)$/.test(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))).join(' ')   // "uefa-europa-league" -> "UEFA Europa League"
 }
 
 function parseCategory(item) {
