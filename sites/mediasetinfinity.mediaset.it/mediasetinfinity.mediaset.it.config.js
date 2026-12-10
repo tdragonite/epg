@@ -17,8 +17,8 @@ function match(l) {
   return m && / - /.test(l.title) ? m[1] : null
 }
 
-function category(l) {
-  if (match(l)) return ['Sport/Calcio', match(l)]
+function category(l, comp) {
+  if (comp) return ['Sport/Calcio', comp]
   const g = GENERE.exec(l.description || '')
   if (!g && l.editorialType !== 'Movie') return undefined
   return g ? ['Film', g[1].trim()] : 'Film'
@@ -60,11 +60,12 @@ module.exports = {
         const short = l.shortDescription || ''   // "S5 Ep2", "S4 Ep9 La morte ci separa"
         const season = (short.match(/\bS(\d+)\b/) || [])[1] || null
         const episode = (short.match(/\bEp(\d+)\b/) || [])[1] || null
+        const comp = match(l)
         return {
           title: cleanTitle(l.title.replace(/\s*[-–]?\s*Prima ?Tv\b/i, '').replace(/\s*\(it\d\)$/i, '')),
           premiere: /Prima ?Tv\b/i.test(l.title) ? 'Prima TV' : undefined,   // "Beautiful - PrimaTv"
-          category: category(l),
-          keywords: match(l) ? ['live'] : undefined,
+          category: category(l, comp),
+          keywords: comp ? ['live'] : undefined,
           description: (l.description || '').replace(AGE_NOTE, ' ').replace(GENERE, '').trim() || null,   // the genre goes in category
           season: episode && !season ? '0' : season,
           episode,

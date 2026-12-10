@@ -3,9 +3,14 @@ const fs = require('fs')
 const path = require('path')
 const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
+const timezone = require('dayjs/plugin/timezone')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
 dayjs.extend(customParseFormat)
 dayjs.extend(utc)
+dayjs.extend(timezone)
+
+// today in Italy, as the site counts it (after midnight the UTC day is still the previous one)
+const today = () => dayjs.utc(dayjs().tz('Europe/Rome').format('YYYY-MM-DD'))
 
 const date = dayjs.utc('2023-01-11', 'YYYY-MM-DD').startOf('d')
 const channel = {
@@ -14,19 +19,19 @@ const channel = {
 }
 
 it('can generate valid url', () => {
-  expect(url({ channel, date: dayjs.utc().startOf('d') })).toBe(
+  expect(url({ channel, date: today() })).toBe(
     'https://www.superguidatv.it/programmazione-canale/oggi/guida-programmi-tv-virgin-radio/461/'
   )
 })
 
 it('can generate valid url for tomorrow', () => {
-  expect(url({ channel, date: dayjs.utc().startOf('d').add(1, 'd') })).toBe(
+  expect(url({ channel, date: today().add(1, 'd') })).toBe(
     'https://www.superguidatv.it/programmazione-canale/domani/guida-programmi-tv-virgin-radio/461/'
   )
 })
 
 it('can generate valid url for after tomorrow', () => {
-  expect(url({ channel, date: dayjs.utc().startOf('d').add(2, 'd') })).toBe(
+  expect(url({ channel, date: today().add(2, 'd') })).toBe(
     'https://www.superguidatv.it/programmazione-canale/dopodomani/guida-programmi-tv-virgin-radio/461/'
   )
 })

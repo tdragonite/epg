@@ -29,10 +29,11 @@ module.exports = {
       const title = parseTitle(item)
       if (isFiller(item, title)) return
       const start = parseKickoff(item) || parseStart(item)
+      const competition = parseCompetition(item, title)
       programs.push({
         title,
         description: item.eventSynopsis,
-        category: parseCompetition(item, title) ? [parseCategory(item), parseCompetition(item, title)] : parseCategory(item),
+        category: competition ? [parseCategory(item), competition] : parseCategory(item),
         season: parseSeason(item),
         episode: parseEpisode(item),
         start,

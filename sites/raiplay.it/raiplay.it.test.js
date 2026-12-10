@@ -63,9 +63,10 @@ it('cleans episode codes from titles (our fork only)', async () => {
 })
 
 it('marks films from their typology (our fork only)', async () => {
-  const ev = (name, typology, min = 100) => ({ name, hour: '21:20', duration_in_minutes: `${min} min`, dfp: typology ? { escaped_typology_name: typology } : undefined })
-  const content = JSON.stringify({ events: [ev('Fuga in Normandia', 'Film'), ev('Blue Bloods', 'SerieTV'), ev('The painter'), ev('Stanlio e Ollio', 'Film', 20)] })
-  expect((await parser({ content, date })).map(p => p.category)).toEqual(['Film', undefined, undefined, undefined])
+  const ev = (name, typology, min = 100, genre) => ({ name, hour: '21:20', duration_in_minutes: `${min} min`, dfp: typology ? { escaped_typology_name: typology, escaped_genre_name: genre } : undefined })
+  const content = JSON.stringify({ events: [ev('Fuga in Normandia', 'Film'), ev('Blue Bloods', 'SerieTV'), ev('The painter'), ev('Stanlio e Ollio', 'Film', 20),
+    ev('Predator 2', 'Film', 100, 'FantascienzaSci-Fi'), ev('Molly', 'Film', 100, 'Drammatico'), ev('Knives Out', 'Film', 100, 'GialloandThriller'), ev('Belle', 'Film', 100, 'PerfamiglieRagazzi')] })
+  expect((await parser({ content, date })).map(p => p.category)).toEqual(['Film', undefined, undefined, undefined, ['Film', 'Fantascienza'], ['Film', 'Drammatico'], ['Film', 'Giallo'], 'Film'])
 })
 
 it('reads sports events as live, with the match as title and the competition', async () => {

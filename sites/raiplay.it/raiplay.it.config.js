@@ -36,7 +36,8 @@ module.exports = {
       const previouslyShown = replica(name, start.valueOf())   // the date leaves the title: on a repeat it stays here
       // RaiPlay does not mark first broadcasts of series: the first episode in prime time (20:30-23:00) is taken as one
       const hm = start.format('HH:mm')
-      const firstEpisode = parseEpisode(item) === '1' && hm >= '20:30' && hm < '23:00' && !previouslyShown
+      const episode = parseEpisode(item)
+      const firstEpisode = episode === '1' && hm >= '20:30' && hm < '23:00' && !previouslyShown
 
       programs.push({
         title: sport ? sport.title : cleanTitle(premiere ? name.replace(/\s*Prima( Visione( RAI)?)?\s*$/i, '') : name),
@@ -44,9 +45,9 @@ module.exports = {
         description: cleanDescription(item),
         previouslyShown,
         season: parseSeason(item),
-        episode: parseEpisode(item),
+        episode,
         sub_title: item['episode_title'] || null,
-        category: sport ? sport.category : isFilm(item) ? 'Film' : undefined,
+        category: sport ? sport.category : isFilm(item) ? filmCategory(item) : undefined,
         keywords: sport && !previouslyShown ? ['live'] : undefined,
         url: parseURL(item),
         start,
@@ -63,6 +64,15 @@ module.exports = {
 // page; about 6 films in 10 have one. Short films (under an hour) are not marked (our fork only)
 function isFilm(item) {
   return parseInt(item.duration_in_minutes) >= 60 && (item.dfp && item.dfp.escaped_typology_name) === 'Film'
+}
+
+// the genre of a film, as Sky and Mediaset give it: RaiPlay joins two words ("AzioneAvventura", "FantascienzaSci-Fi",
+// "GialloandCrime"), the first is kept if it is a genre ("PerfamiglieRagazzi" is not: just "Film") (our fork only)
+const GENRES = new Set(['Drammatico', 'Commedia', 'Azione', 'Avventura', 'Fantascienza', 'Fantastico', 'Horror', 'Giallo', 'Thriller',
+  'Sentimentale', 'Romantico', 'Animazione', 'Western', 'Biografico', 'Storico', 'Guerra', 'Musicale', 'Documentario', 'Poliziesco'])
+function filmCategory(item) {
+  const genre = (/^\p{Lu}\p{Ll}+?(?=and\p{Lu}|\p{Lu}|-|$)/u.exec(item.dfp.escaped_genre_name || '') || [])[0]
+  return GENRES.has(genre) ? ['Film', genre] : 'Film'
 }
 
 // sports events: RaiPlay typology "Sport", not the TG Sport (genre "Sportivo") nor a draw. "Calcio: Mondiali U17 2026 -
