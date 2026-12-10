@@ -5,6 +5,15 @@ dayjs.extend(utc)
 
 const { fixCaps } = require('../../scripts/core/italiano')
 
+// films: editorialType "Movie" (2 in 3) or a synopsis starting "[Azione] - ..." (all): category "Film" and the genre
+// ("Azione"), taken off the synopsis (our fork only)
+const GENERE = /^\[([^\]]+)\]\s*-\s*/
+function category(l) {
+  const g = GENERE.exec(l.description || '')
+  if (!g && l.editorialType !== 'Movie') return undefined
+  return g ? ['Film', g[1].trim()] : 'Film'
+}
+
 // Our fork: the guide of mediasetinfinity.mediaset.it now runs on its GraphQL API (the old allListingFeedEpg v2.0
 // gave the same data, but the site no longer uses it). We send our own query, not the site's persisted hash, so it
 // does not break when the site is updated. One request = 24 hours of all Mediaset channels: the response is cached
@@ -43,8 +52,8 @@ module.exports = {
         return {
           title: cleanTitle(l.title.replace(/\s*[-–]?\s*Prima ?Tv\b/i, '').replace(/\s*\(it\d\)$/i, '')),
           premiere: /Prima ?Tv\b/i.test(l.title) ? 'Prima TV' : undefined,   // "Beautiful - PrimaTv"
-          category: l.editorialType === 'Movie' || /^\[[^\]]+\]\s*-/.test(l.description || '') ? 'Film' : undefined,   // films: "Movie" (2 in 3) or "[Azione] - ..." (all)
-          description: (l.description || '').replace(AGE_NOTE, ' ').trim() || null,
+          category: category(l),
+          description: (l.description || '').replace(AGE_NOTE, ' ').replace(GENERE, '').trim() || null,   // the genre goes in category
           season: episode && !season ? '0' : season,
           episode,
           start: dayjs.utc(l.startTime),

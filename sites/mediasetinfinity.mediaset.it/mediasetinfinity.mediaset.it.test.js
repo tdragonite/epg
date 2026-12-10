@@ -29,14 +29,14 @@ it('can parse response', () => {
 
 it('drops the age notes from the synopsis', () => {
   const one = d => parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [{ title: 'Film', description: d, startTime: '2026-12-10T20:00:00.000Z', endTime: '2026-12-10T22:00:00.000Z' }] }] } }), channel })[0].description
-  expect(one('[Azione] - Una squadra in missione. Regia di W. Eubank; USA 2024 PUÒ NUOCERE AI MINORI.')).toBe('[Azione] - Una squadra in missione. Regia di W. Eubank; USA 2024')
+  expect(one('[Azione] - Una squadra in missione. Regia di W. Eubank; USA 2024 PUÒ NUOCERE AI MINORI.')).toBe('Una squadra in missione. Regia di W. Eubank; USA 2024')
   expect(one('Trama. VISIONE CONSIGLIATA AL SOLO PUBBLICO ADULTO. VIETATO AI MINORI DI 14 ANNI.')).toBe('Trama.')
   expect(one('VISIONE ADATTA A TUTTI.')).toBe(null)
 })
 
 it('marks films', () => {
   const one = (d, t) => parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [{ title: 'X', description: d, editorialType: t, startTime: '2026-12-10T20:00:00.000Z', endTime: '2026-12-10T22:00:00.000Z' }] }] } }), channel })[0].category
-  expect([one('[Azione] - Una squadra.', null), one('Trama.', 'Movie'), one('Trama.', 'Full Episode')]).toEqual(['Film', 'Film', undefined])
+  expect([one('[Azione] - Una squadra.', null), one('Trama.', 'Movie'), one('Trama.', 'Full Episode')]).toEqual([['Film', 'Azione'], 'Film', undefined])
 })
 
 it('can handle empty guide', () => {
