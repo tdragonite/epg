@@ -3,7 +3,7 @@ const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
 const timezone = require('dayjs/plugin/timezone')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
-const { fixCaps } = require('../../scripts/core/italiano')
+const { fixCaps, replica } = require('../../scripts/core/italiano')
 
 dayjs.extend(utc)
 dayjs.extend(customParseFormat)
@@ -34,11 +34,13 @@ module.exports = {
       const name = cut ? item.program.name : item.name
       // "Prima Visione RAI" (only Rai 5 writes it, at the end of the title or in the description) (our fork only)
       const premiere = /Prima Visione/i.test(name + ' ' + (item.description || ''))
+      const repeat = replica(name, start.valueOf())   // the date leaves the title; on a repeat it goes to the description
+      const description = cleanDescription(item)
 
       programs.push({
         title: cleanTitle(premiere ? name.replace(/\s*Prima( Visione( RAI)?)?\s*$/i, '') : name),
         premiere: premiere ? 'Prima TV' : undefined,
-        description: cleanDescription(item),
+        description: repeat ? `Puntata del ${repeat}` + (description ? ` - ${description}` : '') : description,
         season: parseSeason(item),
         episode: parseEpisode(item),
         sub_title: item['episode_title'] || null,
