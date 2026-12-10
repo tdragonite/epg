@@ -5,7 +5,7 @@ import path from 'path'
 import pako from 'pako'
 
 const ENV_VAR =
-  'cross-env SITES_DIR=tests/__data__/input/epg_grab/sites CURR_DATE=2022-10-20 DATA_DIR=tests/__data__/input/data'
+  'cross-env SITES_DIR=tests/__data__/input/epg_grab/sites CURR_DATE=2022-10-20'
 
 beforeEach(() => {
   fs.emptyDirSync('tests/__data__/output')

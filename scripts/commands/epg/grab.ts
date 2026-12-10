@@ -11,7 +11,6 @@ import { CurlGenerator } from 'curl-generator'
 import { QueueItem } from '../../types/queue'
 import { Option, program } from 'commander'
 import { SITES_DIR } from '../../constants'
-import { data, loadData } from '../../api'
 import dayjs, { Dayjs } from 'dayjs'
 import merge from 'lodash.merge'
 import path from 'path'
@@ -215,9 +214,6 @@ async function main() {
 
   logger.info(`found ${channelsFromXML.count()} channel(s)`)
 
-  logger.info('loading api data...')
-  await loadData()
-
   logger.info('creating queue...')
   const queue = new Collection<QueueItem>()
 
@@ -261,13 +257,7 @@ async function main() {
     limit(async () => {
       const { channel, config, date } = queueItem
 
-      if (!channel.logo) {
-        if (config.logo) {
-          channel.logo = await grabber.loadLogo(channel, date)
-        } else {
-          channel.logo = getLogoForChannel(channel)
-        }
-      }
+      if (!channel.logo && config.logo) channel.logo = await grabber.loadLogo(channel, date)   // our fork only: no iptv-org database, so no logo from there
 
       channels.add(channel)
 
@@ -340,23 +330,6 @@ async function main() {
 }
 
 main()
-
-function getLogoForChannel(channel: Channel): string | null {
-  const feedData = data.feedsKeyByStreamId.get(channel.xmltv_id)
-  if (feedData) {
-    const firstLogo = feedData.getLogos().first()
-    if (firstLogo) return firstLogo.url
-  }
-
-  const [channelId] = channel.xmltv_id.split('@')
-  const channelData = data.channelsKeyById.get(channelId)
-  if (channelData) {
-    const firstLogo = channelData.getLogos().first()
-    if (firstLogo) return firstLogo.url
-  }
-
-  return null
-}
 
 function getCircularReplacer() {
   const seen = new WeakSet()
