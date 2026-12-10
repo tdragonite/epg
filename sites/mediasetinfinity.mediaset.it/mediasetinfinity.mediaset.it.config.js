@@ -9,7 +9,16 @@ const { fixCaps } = require('../../scripts/core/italiano')
 // films: editorialType "Movie" (2 in 3) or a synopsis starting "[Azione] - ..." (all): category "Film" and the genre
 // ("Azione"), taken off the synopsis (our fork only)
 const GENERE = /^\[([^\]]+)\]\s*-\s*/
+// live matches: "Juventus - Sassuolo" with the short description "Coppa Italia - Ottavi" (the "Coppa italia live"
+// studio around it is not a match); category "Sport/Calcio" and the competition, as Sky (our fork only)
+const PARTITA = /^(Coppa Italia|Supercoppa[\w ]*)\b/i
+function match(l) {
+  const m = PARTITA.exec(l.shortDescription || '')
+  return m && / - /.test(l.title) ? m[1] : null
+}
+
 function category(l) {
+  if (match(l)) return ['Sport/Calcio', match(l)]
   const g = GENERE.exec(l.description || '')
   if (!g && l.editorialType !== 'Movie') return undefined
   return g ? ['Film', g[1].trim()] : 'Film'
@@ -55,6 +64,7 @@ module.exports = {
           title: cleanTitle(l.title.replace(/\s*[-–]?\s*Prima ?Tv\b/i, '').replace(/\s*\(it\d\)$/i, '')),
           premiere: /Prima ?Tv\b/i.test(l.title) ? 'Prima TV' : undefined,   // "Beautiful - PrimaTv"
           category: category(l),
+          keywords: match(l) ? ['live'] : undefined,
           description: (l.description || '').replace(AGE_NOTE, ' ').replace(GENERE, '').trim() || null,   // the genre goes in category
           season: episode && !season ? '0' : season,
           episode,

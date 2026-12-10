@@ -56,3 +56,9 @@ it('takes the big still of each programme from the listings feed; without it, no
   expect(r.map(p => p.image)).toEqual([null, 'https://example.com/big.jpg', null])
   expect((await parser({ content, channel: { site_id: 'LB' }, date })).map(p => p.image)).toEqual([null, null])
 })
+
+it('reads the live matches of the Coppa Italia, not the studio around them', async () => {
+  const l = (title, shortDescription) => ({ title, shortDescription, editorialType: 'Full Episode', startTime: '2026-12-03T19:49:00.000Z', endTime: '2026-12-03T21:57:00.000Z' })
+  const r = await parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [l('Juventus - Sassuolo', 'Coppa Italia - Ottavi'), l('Coppa italia live-', '')] }] } }), channel })
+  expect(r.map(p => [p.title, p.category, p.keywords])).toEqual([['Juventus - Sassuolo', ['Sport/Calcio', 'Coppa Italia'], ['live']], ['Coppa italia live-', undefined, undefined]])
+})
