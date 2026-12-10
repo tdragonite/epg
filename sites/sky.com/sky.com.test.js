@@ -414,3 +414,19 @@ it('reads a film with an episode number as a series (Italian channels)', () => {
   expect(skyIt({ t: 'Ballerina', sy: 'Trama.', eg: 3, esg: 4 }).category).toEqual(['Film', 'Azione'])
   expect(skyIt({ t: 'Piedone - Uno sbirro a Napoli', sy: 'Trama.', eg: 3, seasonnumber: 2, episodenumber: 3 }).category).toBeUndefined()
 })
+
+it('keeps only pictures that exist; otherwise the same title on the same channel (Italian channels)', async () => {
+  const it227 = { site_id: 'IT#227', xmltv_id: 'Nove.it@SD', name: 'Nove' }
+  const st = dayjs.utc('2026-06-08T18:00:00Z').unix()
+  const data = { schedule: [{ sid: '227', events: [
+    { eid: 'a', st, d: 3600, t: 'Casa a prima vista', sy: 'Trama.', programmeuuid: 'good' },
+    { eid: 'b', st: st + 3600, d: 3600, t: 'Casa a prima vista', sy: 'Trama.', programmeuuid: 'missing1' },
+    { eid: 'c', st: st + 7200, d: 3600, t: 'Altro', sy: 'Trama.', programmeuuid: 'missing2' }
+  ] }] }
+  axios.get.mockImplementation(u => (u.includes('epgsky') ? Promise.resolve({ data }) : Promise.reject(new Error('offline'))))
+  axios.head = jest.fn(u => (u.includes('/good/') ? Promise.resolve({}) : Promise.reject(new Error('404'))))
+  const r = await parser({ content: JSON.stringify(data), channel: it227, date, config: { days: 1 } })
+  const good = 'https://images.metadata.sky.com/pd-image/good/16-9/640?territory=IT&proposition=SKYQ&language=ita'
+  expect(r.map(p => p.image)).toEqual([good, good, null])
+  expect(r[1].icon).toBe(good)
+})

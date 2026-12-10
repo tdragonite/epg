@@ -11,6 +11,7 @@ dayjs.extend(utc)
 doFetch.setCheckResult(false).setDebugger(debug)
 
 const { skyIt } = require('../../scripts/core/italiano')   // our fork only: Italian channels
+const superguida = require('../../scripts/core/superguida')   // our fork only: pictures Sky lacks, Italian channels
 const ATLANTIS_API_ENDPOINT = 'https://atlantis.epgsky.com/as'
 const CHANNELS_FILE = path.join(__dirname, 'sky.com.channels.xml')
 const HAWK_API_ENDPOINT = 'https://awk.epgsky.com/hawk/linear'
@@ -76,9 +77,7 @@ module.exports = {
         !eventIds.has(eventId)
       ) {
         eventIds.add(eventId)
-        const image = event.programmeuuid
-          ? `https://images.metadata.sky.com/pd-image/${event.programmeuuid}/16-9/640`
-          : null
+        const image = event.programmeuuid ? skyImage(event.programmeuuid, channel) : null
 
         // live matches are marked "(live)" in the title (e.g. Prime Video Sportsbar): flag them, clean the title and
         // end them 2h15 after the start, like the Sky Sport slots (our fork only)
@@ -102,6 +101,8 @@ module.exports = {
         })
       }
     }
+
+    if (channel.site_id.startsWith('IT#')) await italianImages(programs, channel, getGrabRange(config))
 
     return programs
   },
@@ -314,6 +315,52 @@ function loadScheduleBatches() {
   }
 
   return batches
+}
+
+// the picture of a programme; Italian channels: the picture server answers 404 without these parameters (our fork only)
+function skyImage(uuid, channel) {
+  const base = `https://images.metadata.sky.com/pd-image/${uuid}/16-9/640`
+  return channel.site_id.startsWith('IT#') ? `${base}?territory=IT&proposition=SKYQ&language=ita` : base
+}
+
+// Our fork only (Italian channels): Sky gives a picture code for every programme, but for many (most often Discovery
+// shows) there is no picture behind it, sometimes for 10 episodes out of 11. Keep only pictures that exist; otherwise
+// the picture of another broadcast with the same title on the same channel, any day of the grab (not the series code:
+// Sky gives two series codes to the same show, the picture can be under either); otherwise superguidatv.it.
+const imageChecks = new Map()
+function imageExists(url) {
+  if (!imageChecks.has(url)) imageChecks.set(url, axios.head(url, { timeout: 15000 }).then(() => true, () => false))
+  return imageChecks.get(url)
+}
+
+async function italianImages(programs, channel, range) {
+  const byTitle = new Map()   // title -> pictures of that title on this channel, every day of the grab
+  for (let d = range.start; !d.isAfter(range.lastDate.add(1, 'd')); d = d.add(1, 'd')) {
+    const events = new Map()
+    try {
+      collectEvents(await getSchedule(channel, d), channel, events)
+    } catch {
+      continue
+    }
+    for (const e of events.values()) {
+      if (!e.programmeuuid) continue
+      const t = skyIt(e).title
+      if (!byTitle.has(t)) byTitle.set(t, new Set())
+      byTitle.get(t).add(skyImage(e.programmeuuid, channel))
+    }
+  }
+  await Promise.all(programs.map(async p => {
+    if (p.image && (await imageExists(p.image))) return
+    let found = null
+    for (const u of byTitle.get(p.title) || []) {
+      if (u !== p.image && (await imageExists(u))) {
+        found = u
+        break
+      }
+    }
+    if (!found) found = await superguida.image({ xmltvId: channel.xmltv_id, start: p.start, title: p.title })
+    p.icon = p.image = found
+  }))
 }
 
 function collectEvents(content, channel, events) {

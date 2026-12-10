@@ -62,3 +62,18 @@ it('can handle empty guide', () => {
   })
   expect(result).toMatchObject([])
 })
+
+it('finds a programme of the day page for a picture: same title within 15 minutes, or the same minute', () => {
+  const { pick } = require('../../scripts/core/superguida')
+  const items = [
+    { time: '20:30', title: 'Tg', page: 'a' },
+    { time: '20:38', title: "Cash or Trash - Chi offre di piu'?", page: 'b' },
+    { time: '23:55', title: 'Late show', page: 'c' },
+    { time: '00:05', title: 'Comedy Match', page: 'd' }
+  ]
+  const at = hm => dayjs.utc(`2026-12-10 ${hm}`, 'YYYY-MM-DD HH:mm')
+  expect(pick(items, at('20:35'), 'Cash or Trash - Chi offre di più?').page).toBe('b')
+  expect(pick(items, at('20:30'), 'Altro titolo').page).toBe('a')
+  expect(pick(items, at('23:58'), 'Comedy Match').page).toBe('d')
+  expect(pick(items, at('22:00'), 'Cash or Trash')).toBe(null)
+})
