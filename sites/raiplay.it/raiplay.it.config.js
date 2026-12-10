@@ -28,14 +28,17 @@ module.exports = {
       const start = parseStart(item, date)
       const duration = parseInt(item.duration_in_minutes)
       const stop = start.add(duration, 'm')
-      const name = item.name
+      // Rai 5 cuts some names at 40 characters ("Maps Musica, Arte, Poesia, Spettacolo RE") and writes them whole at the
+      // start of the description: then the programme name is used
+      const cut = item.name.length === 40 && (item.description || '').startsWith(item.name) && item.program && item.program.name
+      const name = cut ? item.program.name : item.name
       // "Prima Visione RAI" (only Rai 5 writes it, at the end of the title or in the description) (our fork only)
       const premiere = /Prima Visione/i.test(name + ' ' + (item.description || ''))
 
       programs.push({
         title: cleanTitle(premiere ? name.replace(/\s*Prima( Visione( RAI)?)?\s*$/i, '') : name),
         premiere: premiere ? 'Prima TV' : undefined,
-        description: item.description,
+        description: cleanDescription(item),
         season: parseSeason(item),
         episode: parseEpisode(item),
         sub_title: item['episode_title'] || null,
@@ -102,6 +105,15 @@ function parseEpisode(item) {
   return item.episode
 }
 
+// Rai 5 starts some descriptions with the title, "Prima Visione RAI" and the genre in capitals ("... Puntata 58 Prima
+// Visione RAI - RUBRICA - In questa puntata..."): only the text after them stays. A description equal to the full name
+// (title, S1E1 and episode name) is not a description (our fork only)
+function cleanDescription(item) {
+  const text = (item.description || '').trim()
+  if (!text || text === item.name.trim()) return null
+  return text.replace(/^.*?Prima Visione RAI\s*-\s*/i, '').replace(/^\p{Lu}[\p{Lu} ]+\s-\s+/u, '') || null
+}
+
 // "Porta a Porta - Puntata del 09/12/2026", "Una piccola formalità - S1E3 - Scegli il tuo gusto", "Passaggi del 11/12/2026":
 // keep only the name (season and episode stay in their own fields) (our fork only)
 function cleanTitle(title) {
@@ -109,7 +121,7 @@ function cleanTitle(title) {
     title
       .trim()
       .replace(/\s*[-–]?\s*Puntata del \d{1,2}\/\d{1,2}\/\d{2,4}/i, '')
-      .replace(/\s+S\d+E\d+\b/, '')
+      .replace(/\s+(?:S\d+E\d+[ab]?|Ep\d+)\b/, '') // "S14E1a", "70 x 70 - Vol. 2 Ep14 – Rischiatutto"
       .replace(/\s+(?:EP|Episodio\s)\d+$/i, '') // "Un posto al sole EP7089", "... Episodio 62"
       .replace(/\s*[-–]\s*E\d+(?=\s*[-–]|$)/, '') // "Ordine e Disordine - E1 - L'energia"
       .replace(/\s+Puntata$/i, '')

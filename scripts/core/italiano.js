@@ -1,13 +1,15 @@
 // Our fork only: Italian guides (Sky, Mediaset, Rai, SuperGuidaTV) write accents as apostrophes ("e'", "citta'",
-// "piu'") and some repeat the title as description. Only clear cases are changed: "po'", "Ma'", "da'", "ne'"
-// and words inside 'single quotes' stay as they are.
+// "piu'", "papa'", "Cafe'") and some repeat the title as description. A final vowel + ' becomes accented, except
+// short cut words ("po'", "Ma'", "da'", "ne'", "sta'") and words inside 'single quotes' (there ' closes the quote).
 const PAROLE = {
   e: 'è', piu: 'più', puo: 'può', gia: 'già', giu: 'giù', cio: 'ciò', cosi: 'così', pero: 'però', percio: 'perciò',
   perche: 'perché', poiche: 'poiché', finche: 'finché', benche: 'benché', affinche: 'affinché', nonche: 'nonché', sicche: 'sicché',
-  lunedi: 'lunedì', martedi: 'martedì', mercoledi: 'mercoledì', giovedi: 'giovedì', venerdi: 'venerdì'
+  lunedi: 'lunedì', martedi: 'martedì', mercoledi: 'mercoledì', giovedi: 'giovedì', venerdi: 'venerdì',
+  cioe: 'cioè', caffe: 'caffè', ahime: 'ahimè', gile: 'gilè', bebe: 'bebè', karate: 'karatè', pure: 'purè'   // the few -è words
 }
+const TRONCHE = new Set(['sta', 'pie'])   // cut words of 3+ letters: the apostrophe is not an accent
 const PAROLA = /(?<!\p{L})(\p{L}+)'(?=$|[\s.,;:!?)»"…-])/gu   // also after an elision: c'e', dell'Unita'
-const VIRGOLETTE = /(^|[\s(«"])'\p{L}/u   // an opening single quote: then "xxxta'" may be the closing one
+const APRE = /(^|[\s(«"])'(?=\p{L})/gu   // an opening single quote
 
 function maiuscole(modello, parola) {
   if (modello.length > 1 && modello === modello.toUpperCase()) return parola.toUpperCase()
@@ -16,14 +18,21 @@ function maiuscole(modello, parola) {
 
 function accenti(testo) {
   if (!testo || !testo.includes("'")) return testo
-  const virgolette = VIRGOLETTE.test(testo)
-  return testo.replace(PAROLA, (tutto, w) => {
+  // 'quoted words': from an opening quote to the first word + ' that is not a known accent ("'Tutto cio' che piace'")
+  const citate = [], parole = [...testo.matchAll(PAROLA)]
+  for (const m of testo.matchAll(APRE)) {
+    const a = m.index + m[1].length
+    const fine = parole.find(w => w.index > a && !PAROLE[w[1].toLowerCase()])
+    if (fine) citate.push([a, fine.index])
+  }
+  return testo.replace(PAROLA, (tutto, w, pos) => {
     const p = w.toLowerCase()
     if (PAROLE[p]) return maiuscole(w, PAROLE[p])
-    // nouns in -tà (città, realtà) and futures in -rà / -rò (potrà, farò): never in quoted text
-    if (virgolette || p.length < 4 || !/(ta|ra|ro)$/.test(p)) return tutto
-    const accentata = w.slice(0, -1) + ({ a: 'à', o: 'ò', A: 'À', O: 'Ò' })[w.slice(-1)]
-    return accentata
+    if (citate.some(([a, b]) => pos > a && pos <= b)) return tutto
+    if (p.length < 3 || TRONCHE.has(p) || !/[aeiou]$/.test(p)) return tutto
+    // other -e words are names and -ché/-tré: José, André, Café, anziché, trentatré
+    const v = w.slice(-1), accento = { a: 'à', e: 'é', i: 'ì', o: 'ò', u: 'ù' }[v.toLowerCase()]
+    return w.slice(0, -1) + (v === v.toLowerCase() ? accento : accento.toUpperCase())   // papa' -> papà
   })
 }
 
@@ -66,7 +75,8 @@ function skyIt(e) {
     trama = m[2].trim()
   }
   let season = e.seasonnumber || null, episode = e.episodenumber || null
-  const se = /^S(\d+)\s*Ep\.?\s*(\d+)\b\s*-?\s*/.exec(trama) || /^Ep\.\s*()(\d+)\s*-\s*/.exec(trama)
+  trama = trama.replace(/^Puntata del \d{1,2}\/\d{1,2}\/\d{2,4}\s*-\s*/i, '')   // La7: "Puntata del 10/12/2026 - ..."
+  const se = /^S(\d+)\s*Ep\.?\s*(\d+)\b\s*-?\s*/.exec(trama) || /^Ep\.?\s*()(\d+)\b\s*-?\s*/.exec(trama)   // "Ep2 - ..."
   if (se) { season = season || se[1] || null; episode = episode || se[2]; trama = trama.slice(se[0].length) }
   if (season && String(season).length > 2) season = null
   if (episode && String(episode).length > 3) episode = null

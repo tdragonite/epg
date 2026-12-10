@@ -15,7 +15,8 @@
     },
     "testMatch": [
       "<rootDir>/sites/**/*.test.(js|ts)",
-      "<rootDir>/tests/commands/**/*.test.(js|ts)"
+      "<rootDir>/tests/commands/**/*.test.(js|ts)",
+      "<rootDir>/scripts/**/*.test.(js|ts)"
     ],
     "testTimeout": 10000,
     "transformIgnorePatterns": [

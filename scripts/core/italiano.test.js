@@ -10,6 +10,13 @@ it('turns apostrophes into accents only where it is sure', () => {
   expect(accenti("Ospite 'Gene' e 'la realta'")).toBe("Ospite 'Gene' e 'la realta'")
   expect(accenti("dell'auto")).toBe("dell'auto")
   expect(accenti("C'e' tensione dell'Unita' per un'attivita'")).toBe("C'è tensione dell'Unità per un'attività")
+
+  expect(accenti("Belli di papa', Camera Cafe', BellaMa', Tagada' e il caffe'")).toBe('Belli di papà, Camera Café, BellaMà, Tagadà e il caffè')
+  expect(accenti("anziche' trentatre', Jose' e Andre', cioe' un caffe'")).toBe('anziché trentatré, José e André, cioè un caffè')
+  expect(accenti("Amarsi un po', fa' e sta' attento")).toBe("Amarsi un po', fa' e sta' attento")
+  expect(accenti("di attualita' e interviste 'Tagada', a cura")).toBe("di attualità e interviste 'Tagada', a cura")   // only the quote is kept
+  expect(accenti("Da 'L'amica geniale' alla verita'")).toBe("Da 'L'amica geniale' alla verità")
+  expect(accenti("Salute di 'Like - Tutto cio' che piace'.")).toBe("Salute di 'Like - Tutto ciò che piace'.")
 })
 
 it('drops a description equal to the title', () => {
@@ -30,6 +37,8 @@ it('joins a short preview to the show right after it', () => {
 })
 
 it('cleans sky.com events of Italian channels', () => {
+  expect(skyIt({ t: 'Tg La7', sy: 'Puntata del 10/12/2026 - Le notizie del giorno.' }).description).toBe('Le notizie del giorno.')
+  expect(skyIt({ t: 'Il Delitto Mattei', sy: 'Ep2 - Scritta da Didi Gnocchi' })).toMatchObject({ description: 'Scritta da Didi Gnocchi', episode: '2' })
   expect(skyIt({ t: 'Cortesie per gli ospiti - 1^TV', sy: 'S23 Ep19 Sofia e Laura vs Alessandro - La tradizione' }))
     .toEqual({ title: 'Cortesie per gli ospiti', description: 'Sofia e Laura vs Alessandro - La tradizione', season: '23', episode: '19', premiere: 'Prima TV' })
   expect(skyIt({ t: 'Italia per due: Consigli... 1^TV', sy: '... disordinati di viaggio. S1 Ep15 Torino - Benedetta e Fabio' }))
