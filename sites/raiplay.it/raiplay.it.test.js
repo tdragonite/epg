@@ -71,3 +71,21 @@ it('marks films from the programme page, only for long events (our fork only)', 
   const content = JSON.stringify({ events: [ev('Fuga in Normandia', 105, '/programmi/film1.json'), ev('DOC', 50, '/programmi/film2.json'), ev('Blue Bloods', 90, '/programmi/bb.json'), ev('The painter', 103)] })
   expect((await parser({ content, date })).map(p => p.category)).toEqual(['Film', undefined, undefined, undefined])
 })
+
+it('reads sports events as live, with the match as title and the competition', async () => {
+  const ev = (name, episode_title, program, typology, genre) => ({ name, episode_title, hour: '15:50', duration_in_minutes: '130 min',
+    program: { name: program }, dfp: { escaped_typology_name: typology, escaped_genre_name: genre } })
+  const content = JSON.stringify({ events: [
+    ev('Calcio: Mondiali U17 2026 - Semifinale: Italia - Francia', 'Semifinale: Italia - Francia', 'Calcio: Mondiali Under 17', 'Sport', 'Calcio'),
+    ev('Sci Alpino: Coppa del Mondo femminile 2026-2027 - Beaver Creek: Discesa', 'Beaver Creek: Discesa femminile', 'Sci Alpino: Coppa del Mondo femminile', 'Sport', 'Scialpino'),
+    ev('TG Sport', '', 'Tg Sport', 'Sport', 'Sportivo'),
+    ev('Domenica Sportiva - Puntata del 13/12/2026', 'Puntata del 13/12/2026', 'La Domenica Sportiva', 'ProgrammiTv', 'sport')
+  ] })
+  const r = await parser({ content, date: dayjs.utc('2026-12-10', 'YYYY-MM-DD') })
+  expect(r.map(p => [p.title, p.category, p.keywords])).toEqual([
+    ['Italia - Francia', ['Sport/Calcio', 'Mondiali Under 17'], ['live']],
+    ['Beaver Creek: Discesa femminile', ['Sport/Scialpino', 'Sci Alpino: Coppa del Mondo femminile'], ['live']],
+    ['TG Sport', undefined, undefined],
+    ['Domenica Sportiva', undefined, undefined]
+  ])
+})

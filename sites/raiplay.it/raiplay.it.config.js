@@ -34,16 +34,19 @@ module.exports = {
       const name = cut ? item.program.name : item.name
       // "Prima Visione RAI" (only Rai 5 writes it, at the end of the title or in the description) (our fork only)
       const premiere = /Prima Visione/i.test(name + ' ' + (item.description || ''))
+      const sport = parseSport(item)
+      const previouslyShown = replica(name, start.valueOf())   // the date leaves the title: on a repeat it stays here
 
       programs.push({
-        title: cleanTitle(premiere ? name.replace(/\s*Prima( Visione( RAI)?)?\s*$/i, '') : name),
+        title: sport ? sport.title : cleanTitle(premiere ? name.replace(/\s*Prima( Visione( RAI)?)?\s*$/i, '') : name),
         premiere: premiere ? 'Prima TV' : undefined,
         description: cleanDescription(item),
-        previouslyShown: replica(name, start.valueOf()),   // the date leaves the title: on a repeat it stays here
+        previouslyShown,
         season: parseSeason(item),
         episode: parseEpisode(item),
         sub_title: item['episode_title'] || null,
-        category: (await films[k]) ? 'Film' : undefined,
+        category: sport ? sport.category : (await films[k]) ? 'Film' : undefined,
+        keywords: sport && !previouslyShown ? ['live'] : undefined,
         url: parseURL(item),
         start,
         stop,
@@ -69,6 +72,19 @@ function typology(item) {
       .then(r => (r.data && r.data.program_info && r.data.program_info.typology) || null)
       .catch(() => null))
   return typologies.get(page)
+}
+
+// sports events: RaiPlay typology "Sport", not the TG Sport (genre "Sportivo") nor a draw. "Calcio: Mondiali U17 2026 -
+// Semifinale: Italia - Francia" -> title "Italia - Francia", categories "Sport/Calcio" and the competition from the
+// programme ("Mondiali Under 17"); live unless it is a repeat (our fork only)
+function parseSport(item) {
+  const dfp = item.dfp || {}
+  if (dfp.escaped_typology_name !== 'Sport' || dfp.escaped_genre_name === 'Sportivo' || /sorteggio/i.test(item.name)) return null
+  const ep = (item.episode_title || '').trim()
+  const title = ep.includes(' - ') && ep.includes(': ') ? ep.slice(ep.indexOf(': ') + 2) : ep || cleanTitle(item.name)
+  const competition = ((item.program && item.program.name) || '').replace(/^Calcio:\s*/, '')
+  const category = `Sport/${dfp.escaped_genre_name || 'Sport'}`
+  return { title, category: competition ? [category, competition] : category }
 }
 
 function parseStart(item, date) {
