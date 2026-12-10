@@ -75,7 +75,7 @@ function replica(testo, inizio) {
 // sky.com, Italian channels (our fork only): "1^TV" at the end of the title = first broadcast; " (Diretta)" dropped;
 // a long title cut with "..." goes on at the start of the synopsis ("Italia per due: Consigli..." + "... disordinati di
 // viaggio. S1 Ep15 ...") and is sewn back; season/episode missing in the fields are read from the start of the synopsis
-// ("S9 Ep12 ...", "Ep. 4 - ..."), which is then dropped there. A year is not a season. Genre code 3 = film.
+// ("S9 Ep12 ...", "Ep. 4 - ..."), which is then dropped there. A year is not a season. Genre code 3 = film, unless it has an episode number (a series filed as film).
 function skyIt(e) {
   let titolo = (e.t || '').trim(), trama = (e.sy || '').trim(), prima = false
   if (/\s*-?\s*1\^\s*TV\s*$/i.test(titolo)) { prima = true; titolo = titolo.replace(/\s*-?\s*1\^\s*TV\s*$/i, '') }
@@ -93,7 +93,7 @@ function skyIt(e) {
   if (season && String(season).length > 2) season = null
   if (episode && String(episode).length > 3) episode = null
   const previouslyShown = (puntata && replica(puntata[0], e.st * 1000)) || undefined
-  return { title: titolo, description: trama || null, season, episode, previouslyShown, premiere: prima ? 'Prima TV' : undefined, category: e.eg === 3 ? 'Film' : undefined }
+  return { title: titolo, description: trama || null, season, episode, previouslyShown, premiere: prima ? 'Prima TV' : undefined, category: e.eg === 3 && !episode ? 'Film' : undefined }
 }
 
 // titles written ALL IN CAPITALS ("THE BIG BANG THEORY") -> "The Big Bang Theory"; words with digits ("TG2") are kept

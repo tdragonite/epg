@@ -407,3 +407,9 @@ it('rejects an incomplete channel list', async () => {
 
   await expect(channels()).rejects.toThrow('Unable to load complete Sky channel list')
 })
+
+it('reads a film with an episode number as a series (Italian channels)', () => {
+  const { skyIt } = require('../../scripts/core/italiano')
+  expect(skyIt({ t: 'Ballerina', sy: 'Trama.', eg: 3 }).category).toBe('Film')
+  expect(skyIt({ t: 'Piedone - Uno sbirro a Napoli', sy: 'Trama.', eg: 3, seasonnumber: 2, episodenumber: 3 }).category).toBeUndefined()
+})
