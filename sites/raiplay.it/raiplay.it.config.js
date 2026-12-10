@@ -1,4 +1,3 @@
-const axios = require('axios')
 const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
 const timezone = require('dayjs/plugin/timezone')
@@ -21,9 +20,8 @@ module.exports = {
     const programs = []
     const data = JSON.parse(content)
     if (!data.events) return programs
-    const films = data.events.map(item => isFilm(item))   // programme pages asked all together, not one after another
 
-    for (const [k, item] of data.events.entries()) {
+    for (const item of data.events) {
       if (!item.name || !item.hour || !item.duration_in_minutes) continue
       const start = parseStart(item, date)
       const duration = parseInt(item.duration_in_minutes)
@@ -48,7 +46,7 @@ module.exports = {
         season: parseSeason(item),
         episode: parseEpisode(item),
         sub_title: item['episode_title'] || null,
-        category: sport ? sport.category : (await films[k]) ? 'Film' : undefined,
+        category: sport ? sport.category : isFilm(item) ? 'Film' : undefined,
         keywords: sport && !previouslyShown ? ['live'] : undefined,
         url: parseURL(item),
         start,
@@ -61,20 +59,10 @@ module.exports = {
   }
 }
 
-// typology of the programme ("Film", "Serie TV", "Programmi Tv"...) from its RaiPlay page; about 6 films in 10 have one
-// (our fork only). Only for events of an hour or more, asked once per programme per run.
-const typologies = new Map()
-async function isFilm(item) {
-  return parseInt(item.duration_in_minutes) >= 60 && (await typology(item)) === 'Film'
-}
-function typology(item) {
-  const page = item.program && item.program.path_id
-  if (!page || !page.startsWith('/')) return null
-  if (!typologies.has(page))
-    typologies.set(page, axios.get(`https://www.raiplay.it${page}`, { timeout: 15000 })
-      .then(r => (r.data && r.data.program_info && r.data.program_info.typology) || null)
-      .catch(() => null))
-  return typologies.get(page)
+// the typology of the programme ("Film", "SerieTV", "ProgrammiTv"...) is in the dfp field, the same as on the programme
+// page; about 6 films in 10 have one. Short films (under an hour) are not marked (our fork only)
+function isFilm(item) {
+  return parseInt(item.duration_in_minutes) >= 60 && (item.dfp && item.dfp.escaped_typology_name) === 'Film'
 }
 
 // sports events: RaiPlay typology "Sport", not the TG Sport (genre "Sportivo") nor a draw. "Calcio: Mondiali U17 2026 -

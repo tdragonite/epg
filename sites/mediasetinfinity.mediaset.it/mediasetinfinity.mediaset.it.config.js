@@ -49,10 +49,10 @@ module.exports = {
     const variables = JSON.stringify({ s: start.toISOString(), e: start.add(1, 'd').toISOString() })
     return `https://frontier.api-graph.mediaset.it/?query=${encodeURIComponent(QUERY)}&variables=${encodeURIComponent(variables)}`
   },
-  async parser({ content, channel, date }) {
+  async parser({ content, channel, date, config }) {
     const station = findStations(JSON.parse(content)).find(s => s.callSign === channel.site_id)
     if (!station) return []
-    const images = await getImages(channel.site_id, date)
+    const images = (await getImages((config && config.channels) || [channel.site_id], date)).get(channel.site_id) || new Map()
 
     return (station.listings || [])
       .filter(l => l.title && l.startTime && l.endTime)
@@ -77,26 +77,31 @@ module.exports = {
 }
 
 // Our fork: the GraphQL guide has no pictures; the public listings feed of the same channel has one per programme
-// (a still, 16:9). One request per channel per day, matched on the start time. If it fails, the guide goes on without.
+// (a still, 16:9). One request per day for every channel grabbed (the feed takes a list), matched on the start time.
+// If it fails, the guide goes on without.
 const FEED = 'https://feed.entertainment.tv.theplatform.eu/f/PR1GhC/mediaset-prod-all-listings-v2'
 // only the still: the horizontal cover often has the title printed on it (and sometimes is not even this episode's)
 const IMAGE_KEYS = ['image_keyframe_poster-1280x720', 'image_keyframe_poster']
-async function getImages(callSign, date) {
-  const images = new Map()
-  if (!date) return images
+const imageRequests = new Map()   // callSigns and day -> Promise of Map(callSign -> Map(start time -> url))
+function getImages(callSigns, date) {
+  if (!date) return Promise.resolve(new Map())
   const start = dayjs.utc(date).startOf('d')
-  try {
-    const { data } = await axios.get(`${FEED}?byCallSign=${callSign}&byListingTime=${start.valueOf()}~${start.add(1, 'd').valueOf()}`, { timeout: 15000 })
-    for (const e of (data && data.entries) || [])
-      for (const l of e.listings || []) {
-        const t = (l.program && l.program.thumbnails) || {}
-        const key = IMAGE_KEYS.find(k => t[k] && t[k].url)
-        if (key && l.startTime) images.set(l.startTime, t[key].url)
+  const url = `${FEED}?byCallSign=${callSigns.map(encodeURIComponent).join('%7C')}&byListingTime=${start.valueOf()}~${start.add(1, 'd').valueOf()}`
+  if (!imageRequests.has(url))
+    imageRequests.set(url, axios.get(url, { timeout: 15000 }).then(({ data }) => {
+      const byChannel = new Map()
+      for (const e of (data && data.entries) || []) {
+        const images = new Map()
+        for (const l of e.listings || []) {
+          const t = (l.program && l.program.thumbnails) || {}
+          const key = IMAGE_KEYS.find(k => t[k] && t[k].url)
+          if (key && l.startTime) images.set(l.startTime, t[key].url)
+        }
+        byChannel.set(e.guid, images)
       }
-  } catch {
-    // no pictures this time
-  }
-  return images
+      return byChannel
+    }, () => new Map()))   // no pictures this time
+  return imageRequests.get(url)
 }
 
 // the channels sit deep inside the page structure: take every object that has callSign and listings

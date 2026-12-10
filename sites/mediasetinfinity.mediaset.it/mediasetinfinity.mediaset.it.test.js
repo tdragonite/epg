@@ -8,7 +8,7 @@ dayjs.extend(utc)
 
 jest.mock('axios')
 axios.get.mockImplementation(u => u.includes('byCallSign=C5')
-  ? Promise.resolve({ data: { entries: [{ listings: [{ startTime: Date.parse('2026-12-10T20:21:00.000Z'), program: { thumbnails: {
+  ? Promise.resolve({ data: { entries: [{ guid: 'C5', listings: [{ startTime: Date.parse('2026-12-10T20:21:00.000Z'), program: { thumbnails: {
       'image_keyframe_poster-240x135': { url: 'https://example.com/small.jpg' }, 'image_keyframe_poster-1280x720': { url: 'https://example.com/big.jpg' } } } }] }] } })
   : Promise.reject(new Error('offline')))
 

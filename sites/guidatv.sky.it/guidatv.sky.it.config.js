@@ -9,16 +9,21 @@ dayjs.extend(timezone)
 module.exports = {
   site: 'guidatv.sky.it',
   days: 2,
-  url: function ({ date, channel }) {
+  // our fork only: one request per day for every channel grabbed (the API takes a list), shared through the cache;
+  // shortcut: pageSize 999 holds ~40 channels of a day, split the list if many more are grabbed
+  request: { cache: { ttl: 60 * 60 * 1000 } },
+  url: function ({ date, channel, config }) {
     const [env, id] = channel.site_id.split('#')
+    const ids = ((config && config.channels) || [channel.site_id]).filter(s => s.startsWith(env + '#')).map(s => s.split('#')[1])
     return `https://apid.sky.it/gtv/v1/events?from=${date.format('YYYY-MM-DD')}T00:00:00Z&to=${date
       .add(1, 'd')
-      .format('YYYY-MM-DD')}T00:00:00Z&pageSize=999&pageNum=0&env=${env}&channels=${id}`
+      .format('YYYY-MM-DD')}T00:00:00Z&pageSize=999&pageNum=0&env=${env}&channels=${ids.includes(id) ? ids.join(',') : id}`
   },
-  parser: function ({ content }) {
+  parser: function ({ content, channel }) {
     const programs = []
     const data = JSON.parse(content)
-    const items = data.events || []
+    const id = channel && channel.site_id.split('#')[1]
+    const items = (data.events || []).filter(item => !id || !item.channel || String(item.channel.id) === id)
     items.forEach(item => {
       if (!item.content) return   // our fork only: a broken event is skipped, the others stay
       const title = parseTitle(item)

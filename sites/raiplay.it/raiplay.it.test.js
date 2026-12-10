@@ -1,5 +1,4 @@
 const { parser, url } = require('./raiplay.it.config.js')
-const axios = require('axios')
 const fs = require('fs')
 const path = require('path')
 const dayjs = require('dayjs')
@@ -7,9 +6,6 @@ const utc = require('dayjs/plugin/utc')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
 dayjs.extend(customParseFormat)
 dayjs.extend(utc)
-
-jest.mock('axios')
-axios.get.mockImplementation(u => Promise.resolve({ data: { program_info: { typology: u.includes('film') ? 'Film' : 'Serie TV' } } }))
 
 const date = dayjs.utc('2022-05-03', 'YYYY-MM-DD')
 const channel = {
@@ -66,9 +62,9 @@ it('cleans episode codes from titles (our fork only)', async () => {
   expect([r[0].season, r[0].episode]).toEqual(['30', '7089'])
 })
 
-it('marks films from the programme page, only for long events (our fork only)', async () => {
-  const ev = (name, min, page) => ({ name, hour: '21:20', duration_in_minutes: `${min} min`, program: { path_id: page } })
-  const content = JSON.stringify({ events: [ev('Fuga in Normandia', 105, '/programmi/film1.json'), ev('DOC', 50, '/programmi/film2.json'), ev('Blue Bloods', 90, '/programmi/bb.json'), ev('The painter', 103)] })
+it('marks films from their typology (our fork only)', async () => {
+  const ev = (name, typology, min = 100) => ({ name, hour: '21:20', duration_in_minutes: `${min} min`, dfp: typology ? { escaped_typology_name: typology } : undefined })
+  const content = JSON.stringify({ events: [ev('Fuga in Normandia', 'Film'), ev('Blue Bloods', 'SerieTV'), ev('The painter'), ev('Stanlio e Ollio', 'Film', 20)] })
   expect((await parser({ content, date })).map(p => p.category)).toEqual(['Film', undefined, undefined, undefined])
 })
 

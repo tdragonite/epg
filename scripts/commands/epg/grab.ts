@@ -223,6 +223,8 @@ async function main() {
     if (!channel.site || !channel.site_id || !channel.name) continue
 
     const config = merge({}, defaultConfig, await loadJs(channel.getConfigPath()))
+    // our fork only: the site ids grabbed from the same site, so a site can ask for many channels in one request
+    config.channels = channelsFromXML.all().filter((c: Channel) => c.site === channel.site).map((c: Channel) => c.site_id)
 
     if (!channel.xmltv_id) channel.xmltv_id = channel.site_id
 

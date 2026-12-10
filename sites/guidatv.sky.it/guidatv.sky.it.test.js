@@ -101,3 +101,12 @@ it('does not mark the football studio shows as live events', () => {
   expect(one('Como - Bologna')).toEqual(['live'])
   expect(one('Diretta Gol Uel/ Uecl 10/12/2026')).toEqual(['live'])
 })
+
+it('asks for every channel grabbed in one request and keeps only its own events', () => {
+  const date = dayjs.utc('2026-12-12', 'YYYY-MM-DD').startOf('d')
+  const config = { channels: ['DTH#9113', 'DTH#9097', 'OTHER#1'] }
+  expect(url({ date, channel: { site_id: 'DTH#9097' }, config })).toContain('&env=DTH&channels=9113,9097')
+  const ev = id => ({ eventTitle: 'T' + id, eventSynopsis: '', starttime: '2026-12-12T10:00:00Z', endtime: '2026-12-12T11:00:00Z', channel: { id }, content: { url: '/x/y/1', genre: { name: 'Sport' }, subgenre: { name: 'Calcio' } } })
+  const r = parser({ content: JSON.stringify({ events: [ev(9113), ev(9097)] }), channel: { site_id: 'DTH#9097' } })
+  expect(r.map(p => p.title)).toEqual(['T9097'])
+})

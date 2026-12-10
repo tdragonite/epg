@@ -40,13 +40,13 @@ module.exports = {
       vary: ['X-SkyOTT-Territory']
     }
   },
-  url({ date, channel }) {
+  url({ date, channel, config }) {
     const { sid } = parseSiteId(channel.site_id)
     if (isUhdChannel(channel)) {
       return `${ATLANTIS_API_ENDPOINT}/schedule/${date.format('YYYYMMDD')}/${sid}`
     }
 
-    const sids = getScheduleBatch(channel.site_id) || [sid]
+    const sids = getScheduleBatch(channel.site_id, config) || [sid]
 
     return `${HAWK_API_ENDPOINT}/schedule/${date.format('YYYYMMDD')}/${sids.join(',')}`
   },
@@ -283,21 +283,24 @@ function getSchedule(channel, date) {
   return scheduleRequests.get(key)
 }
 
-function getScheduleBatch(siteId) {
-  if (!scheduleBatches) scheduleBatches = loadScheduleBatches()
+function getScheduleBatch(siteId, config) {
+  if (!scheduleBatches) scheduleBatches = loadScheduleBatches(config && config.channels)
 
   return scheduleBatches.get(siteId)
 }
 
-function loadScheduleBatches() {
+// batches of the channels being grabbed (our fork: before, of every channel of the site's list, so a few
+// channels were spread over many requests full of channels nobody asked for)
+function loadScheduleBatches(grabbed) {
   const channelsXml = fs.readFileSync(CHANNELS_FILE, 'utf8')
+  const wanted = grabbed && new Set(grabbed)
   const sidsByTerritory = new Map(
     Object.keys(LANG_BY_TERRITORY).map(territory => [territory, new Set()])
   )
 
   for (const match of channelsXml.matchAll(/<channel\b([^>]*)>([^<]*)<\/channel>/g)) {
     const siteId = match[1].match(/\bsite_id="([^"]+)"/)?.[1]
-    if (!siteId || isUhdChannel({ name: match[2] })) continue
+    if (!siteId || isUhdChannel({ name: match[2] }) || (wanted && !wanted.has(siteId))) continue
 
     const { sid, territory } = parseSiteId(siteId)
     sidsByTerritory.get(territory).add(sid)
