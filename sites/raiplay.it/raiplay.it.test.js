@@ -30,7 +30,7 @@ it('can parse response', () => {
     {
       start: '2022-05-03T17:40:00.000Z',
       stop: '2022-05-03T18:30:00.000Z',
-      title: 'The Good Doctor S3E5 - La prima volta',
+      title: 'The Good Doctor - La prima volta',
       description:
         "Shaun affronta il suo primo intervento. Il caso si rivela complicato e, nonostante Shaun abbia un'idea geniale, sarà Andrews a portare a termine l'operazione.",
       season: '3',
