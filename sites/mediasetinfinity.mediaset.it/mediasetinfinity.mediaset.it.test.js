@@ -27,6 +27,13 @@ it('can parse response', () => {
   expect(parser({ content, channel: { site_id: 'LB' } }).map(p => [p.title, p.season, p.episode])).toEqual([['The Big Bang Theory', '2', '17'], ['Drive up', null, null]])
 })
 
+it('drops the age notes from the synopsis', () => {
+  const one = d => parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [{ title: 'Film', description: d, startTime: '2026-12-10T20:00:00.000Z', endTime: '2026-12-10T22:00:00.000Z' }] }] } }), channel })[0].description
+  expect(one('[Azione] - Una squadra in missione. Regia di W. Eubank; USA 2024 PUÒ NUOCERE AI MINORI.')).toBe('[Azione] - Una squadra in missione. Regia di W. Eubank; USA 2024')
+  expect(one('Trama. VISIONE CONSIGLIATA AL SOLO PUBBLICO ADULTO. VIETATO AI MINORI DI 14 ANNI.')).toBe('Trama.')
+  expect(one('VISIONE ADATTA A TUTTI.')).toBe(null)
+})
+
 it('can handle empty guide', () => {
   expect(parser({ content: '{"data":{"getEpgPageV2":null}}', channel })).toEqual([])
   expect(parser({ content, channel: { site_id: 'XX' } })).toEqual([])

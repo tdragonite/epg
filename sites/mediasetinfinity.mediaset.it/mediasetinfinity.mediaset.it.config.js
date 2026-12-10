@@ -12,6 +12,10 @@ const QUERY = `query Guida($s: String!, $e: String!) { getEpgPageV2(startISODate
   ... on Collection { itemsConnection { items { ... on StationItem { callSign listings {
   title shortDescription description startTime endTime } } } } } } } } } } } } } }`.replace(/\s+/g, ' ')
 
+// age notes in capitals inside the synopsis: "VISIONE ADATTA A TUTTI.", "VISIONE CONSIGLIATA AL SOLO PUBBLICO ADULTO.",
+// "PUÒ NUOCERE AI MINORI.", "VIETATO AI MINORI DI 14 ANNI."
+const AGE_NOTE = /\s*\b(?:VISIONE (?:ADATTA|CONSIGLIATA)|PU[OÒ]'? NUOCERE|VIETATO AI MINORI)[A-ZÀ-Ù0-9 ']*\.?/g
+
 module.exports = {
   site: 'mediasetinfinity.mediaset.it',
   days: 2,
@@ -37,7 +41,7 @@ module.exports = {
         return {
           title: cleanTitle(l.title.replace(/\s*[-–]?\s*Prima ?Tv\b/i, '').replace(/\s*\(it\d\)$/i, '')),
           premiere: /Prima ?Tv\b/i.test(l.title) ? 'Prima TV' : undefined,   // "Beautiful - PrimaTv"
-          description: (l.description || '').replace(/\s*VISIONE (ADATTA A TUTTI|CONSIGLIATA CON LA PRESENZA DI UN ADULTO)\.?\s*$/, '') || null,   // the age note repeated on everything
+          description: (l.description || '').replace(AGE_NOTE, ' ').trim() || null,
           season: episode && !season ? '0' : season,
           episode,
           start: dayjs.utc(l.startTime),
