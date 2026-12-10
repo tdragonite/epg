@@ -71,6 +71,8 @@ function parseTitle(item) {
     .replace(/\bUcl\b/, 'Champions League')
     .replace('Uel/ Uecl', 'Europa e Conference League')
     .trim()
+  // live matches are "Home - Away"; Sky sometimes writes "Hertha BSC vs. SV Darmstadt 98" (our fork only)
+  if (item.programHighlights === 'L') title = title.replace(/\s+vs\.?\s+/i, ' - ')
   const ep = /^Ep\.?\s*(\d+)$/.exec(title)
   const slug = /\/programmi-tv\/[^/]+\/([^/]+)\//.exec(item.content.url || '')
   if (slug) {
