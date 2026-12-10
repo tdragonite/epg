@@ -78,3 +78,9 @@ it('reads the competition of live matches', () => {
   expect(one('Milan - Inter', 'Derby.', '/sport/serie-a-f/milan-inter/1')).toEqual(['Sport/Calcio', 'Serie A Femminile'])
   expect(one('Sky Calcio Show', 'Studio.', '/sport/sky-calcio-show/x/1')).toBe('Sport/Calcio')
 })
+
+it('ignores a kick-off written at the end of the slot', () => {
+  const one = (start, end) => parser({ content: JSON.stringify({ events: [{ eventTitle: 'Diretta Gol Uel/ Uecl', eventSynopsis: 'Dalle 20:55 Diretta Gol Europa&Conference League.', programHighlights: 'L', starttime: start, endtime: end, content: { url: '/programmi-tv/calcio/x/1', genre: { name: 'Sport' }, subgenre: { name: 'Calcio' } } }] }) })[0].start.toISOString()
+  expect(one('2026-12-10T17:00:00Z', '2026-12-10T19:55:00Z')).toBe('2026-12-10T17:00:00.000Z')
+  expect(one('2026-12-10T19:00:00Z', '2026-12-11T00:30:00Z')).toBe('2026-12-10T19:55:00.000Z')
+})

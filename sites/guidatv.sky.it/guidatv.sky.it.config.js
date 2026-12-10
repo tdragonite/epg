@@ -102,7 +102,9 @@ function parseKickoff(item) {
   const start = dayjs(item.starttime)
   const kickoff = start.tz('Europe/Rome').hour(+m[1]).minute(+m[2]).second(0).millisecond(0)
 
-  return !kickoff.isBefore(start) && !kickoff.isAfter(start.add(6, 'h')) ? kickoff : null
+  const end = item.endtime ? dayjs(item.endtime) : start.add(6, 'h')   // "Dalle 20:55" in the slot that ENDS at 20:55 is the next show's text: ignored
+
+  return !kickoff.isBefore(start) && kickoff.isBefore(end) && !kickoff.isAfter(start.add(6, 'h')) ? kickoff : null
 }
 
 // the reserved slots Sky Sport 251-259 last 4-5 hours: a match ends 2h15 after the kick-off (our fork only)
