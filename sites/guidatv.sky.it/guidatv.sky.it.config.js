@@ -73,6 +73,8 @@ function parseTitle(item) {
     .trim()
   // live matches are "Home - Away"; Sky sometimes writes "Hertha BSC vs. SV Darmstadt 98" (our fork only)
   if (item.programHighlights === 'L') title = title.replace(/\s+vs\.?\s+/i, ' - ')
+  // DAZN puts the competition and the year first ("Serie A F 2026 Milan - Fiorentina"): only the match (our fork only)
+  if (item.programHighlights === 'L') title = title.replace(/^.+?\s20\d{2}\s+(?=\S.*\s-\s)/, '')
   const ep = /^Ep\.?\s*(\d+)$/.exec(title)
   const slug = /\/programmi-tv\/[^/]+\/([^/]+)\//.exec(item.content.url || '')
   if (slug) {

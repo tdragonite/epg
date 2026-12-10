@@ -79,6 +79,13 @@ it('reads the competition of live matches', () => {
   expect(one('Sky Calcio Show', 'Studio.', '/sport/sky-calcio-show/x/1')).toBe('Sport/Calcio')
 })
 
+it('keeps only the match in the title of live matches', () => {
+  const one = title => parser({ content: JSON.stringify({ events: [{ eventTitle: title, eventSynopsis: '', programHighlights: 'L', starttime: '2026-12-12T11:30:00Z', endtime: '2026-12-12T13:30:00Z', content: { url: '/sport/serie-a-f/x/1', genre: { name: 'Sport' }, subgenre: { name: 'Calcio' } } }] }) })[0].title
+  expect(one('Serie A F 2026 Milan - Fiorentina')).toBe('Milan - Fiorentina')
+  expect(one('Monaco 1860 - Ingolstadt')).toBe('Monaco 1860 - Ingolstadt')
+  expect(one('Hertha BSC vs. SV Darmstadt 98')).toBe('Hertha BSC - SV Darmstadt 98')
+})
+
 it('ignores a kick-off written at the end of the slot', () => {
   const one = (start, end) => parser({ content: JSON.stringify({ events: [{ eventTitle: 'Diretta Gol Uel/ Uecl', eventSynopsis: 'Dalle 20:55 Diretta Gol Europa&Conference League.', programHighlights: 'L', starttime: start, endtime: end, content: { url: '/programmi-tv/calcio/x/1', genre: { name: 'Sport' }, subgenre: { name: 'Calcio' } } }] }) })[0].start.toISOString()
   expect(one('2026-12-10T17:00:00Z', '2026-12-10T19:55:00Z')).toBe('2026-12-10T17:00:00.000Z')
