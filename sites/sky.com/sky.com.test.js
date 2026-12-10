@@ -146,7 +146,8 @@ it('can parse response', async () => {
   expect(axios.get).toHaveBeenCalledWith(url({ channel, date: date.add(1, 'd') }), {
     headers: {
       'X-SkyOTT-Territory': 'GB'
-    }
+    },
+    timeout: 30000
   })
 })
 
@@ -169,7 +170,8 @@ it('only loads a follow-up batch for the final requested date', async () => {
   expect(axios.get).toHaveBeenCalledWith(url({ channel, date: date.add(2, 'd') }), {
     headers: {
       'X-SkyOTT-Territory': 'GB'
-    }
+    },
+    timeout: 30000
   })
 })
 
@@ -190,7 +192,8 @@ it('loads a shared follow-up batch only once', async () => {
   expect(axios.get).toHaveBeenCalledWith(url({ channel, date: finalDate.add(1, 'd') }), {
     headers: {
       'X-SkyOTT-Territory': 'GB'
-    }
+    },
+    timeout: 30000
   })
 })
 
@@ -210,7 +213,8 @@ it('loads an UHD follow-up schedule from Atlantis', async () => {
       'X-SkyOTT-Proposition': 'SKYQ',
       'X-SkyOTT-Provider': 'SKY',
       'X-SkyOTT-Territory': 'GB'
-    }
+    },
+    timeout: 30000
   })
 })
 

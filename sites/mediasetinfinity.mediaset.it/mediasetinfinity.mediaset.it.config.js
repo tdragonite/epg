@@ -3,6 +3,8 @@ const utc = require('dayjs/plugin/utc')
 
 dayjs.extend(utc)
 
+const { fixCaps } = require('../../scripts/core/italiano')
+
 // Our fork: the guide of mediasetinfinity.mediaset.it now runs on its GraphQL API (the old allListingFeedEpg v2.0
 // gave the same data, but the site no longer uses it). We send our own query, not the site's persisted hash, so it
 // does not break when the site is updated. One request = 24 hours of all Mediaset channels: the response is cached
@@ -65,17 +67,4 @@ function findStations(o, out = []) {
 // "Forum -" -> "Forum", "THE BIG BANG THEORY" -> "The Big Bang Theory"
 function cleanTitle(title) {
   return fixCaps(title.replace(/\s+[-–]\s*$/, '').trim())
-}
-
-// titles written ALL IN CAPITALS -> capitalised words; words with digits ("TG2") are kept
-function fixCaps(title) {
-  if (title !== title.toUpperCase() || !/[A-Z]{4}/.test(title)) return title
-  return title
-    .split(' ')
-    .map((w, i) => {
-      if (/\d/.test(w)) return w
-      w = w.toLowerCase()
-      return i && w.length < 3 ? w : w.charAt(0).toUpperCase() + w.slice(1)
-    })
-    .join(' ')
 }

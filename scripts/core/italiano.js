@@ -73,4 +73,17 @@ function skyIt(e) {
   return { title: titolo, description: trama || null, season, episode, premiere: prima ? 'Prima TV' : undefined, category: e.eg === 3 ? 'Film' : undefined }
 }
 
-module.exports = { italiano, accenti, anteprime, skyIt }
+// titles written ALL IN CAPITALS ("THE BIG BANG THEORY") -> "The Big Bang Theory"; words with digits ("TG2") are kept
+function fixCaps(title) {
+  if (title !== title.toUpperCase() || !/[A-Z]{4}/.test(title)) return title
+  return title
+    .split(' ')
+    .map((w, i) => {
+      if (/\d/.test(w)) return w
+      w = w.toLowerCase()
+      return i && w.length < 3 ? w : w.charAt(0).toUpperCase() + w.slice(1)
+    })
+    .join(' ')
+}
+
+module.exports = { italiano, accenti, anteprime, skyIt, fixCaps }

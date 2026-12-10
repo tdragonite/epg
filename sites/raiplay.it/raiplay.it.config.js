@@ -3,6 +3,7 @@ const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
 const timezone = require('dayjs/plugin/timezone')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
+const { fixCaps } = require('../../scripts/core/italiano')
 
 dayjs.extend(utc)
 dayjs.extend(customParseFormat)
@@ -20,13 +21,14 @@ module.exports = {
     const programs = []
     const data = JSON.parse(content)
     if (!data.events) return programs
+    const films = data.events.map(item => isFilm(item))   // programme pages asked all together, not one after another
 
-    for (const item of data.events) {
+    for (const [k, item] of data.events.entries()) {
       if (!item.name || !item.hour || !item.duration_in_minutes) continue
       const start = parseStart(item, date)
       const duration = parseInt(item.duration_in_minutes)
       const stop = start.add(duration, 'm')
-      const name = item.name || item.program.name
+      const name = item.name
       // "Prima Visione RAI" (only Rai 5 writes it, at the end of the title or in the description) (our fork only)
       const premiere = /Prima Visione/i.test(name + ' ' + (item.description || ''))
 
@@ -37,7 +39,7 @@ module.exports = {
         season: parseSeason(item),
         episode: parseEpisode(item),
         sub_title: item['episode_title'] || null,
-        category: duration >= 60 && (await typology(item)) === 'Film' ? 'Film' : undefined,
+        category: (await films[k]) ? 'Film' : undefined,
         url: parseURL(item),
         start,
         stop,
@@ -50,11 +52,14 @@ module.exports = {
 }
 
 // typology of the programme ("Film", "Serie TV", "Programmi Tv"...) from its RaiPlay page; about 6 films in 10 have one
-// (our fork only). Asked once per programme per run.
+// (our fork only). Only for events of an hour or more, asked once per programme per run.
 const typologies = new Map()
+async function isFilm(item) {
+  return parseInt(item.duration_in_minutes) >= 60 && (await typology(item)) === 'Film'
+}
 function typology(item) {
   const page = item.program && item.program.path_id
-  if (!page) return null
+  if (!page || !page.startsWith('/')) return null
   if (!typologies.has(page))
     typologies.set(page, axios.get(`https://www.raiplay.it${page}`, { timeout: 15000 })
       .then(r => (r.data && r.data.program_info && r.data.program_info.typology) || null)
@@ -113,17 +118,4 @@ function cleanTitle(title) {
       .replace(/\s+[-–]\s*$/, '')
       .trim()
   )
-}
-
-// titles written ALL IN CAPITALS ("THE BIG BANG THEORY") -> "The Big Bang Theory"; words with digits ("TG2") are kept (our fork only)
-function fixCaps(title) {
-  if (title !== title.toUpperCase() || !/[A-Z]{4}/.test(title)) return title
-  return title
-    .split(' ')
-    .map((w, i) => {
-      if (/\d/.test(w)) return w
-      w = w.toLowerCase()
-      return i && w.length < 3 ? w : w.charAt(0).toUpperCase() + w.slice(1)
-    })
-    .join(' ')
 }

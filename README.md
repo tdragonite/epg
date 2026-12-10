@@ -38,6 +38,16 @@ Esempio per il Nove:
 npm run grab -- --channels=sites/nove.tv/nove.tv.channels.xml --output=nove.xml --days=3
 ```
 
+## Aggiornare l'elenco dei canali di un sito
+
+Quando un sito cambia i suoi canali (nomi o numeri nuovi), si rifà l'elenco completo dal sito stesso:
+
+```sh
+npm run canali -- sky.com
+```
+
+Riscrive `sites/sky.com/sky.com.channels.xml`; se il sito non risponde, l'elenco resta com'era.
+
 ## Prove
 
 ```sh

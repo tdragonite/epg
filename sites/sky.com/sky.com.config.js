@@ -266,7 +266,8 @@ function getSchedule(channel, date) {
   if (!scheduleRequests.has(key)) {
     const request = axios
       .get(url, {
-        headers: module.exports.request.headers({ channel })
+        headers: module.exports.request.headers({ channel }),
+        timeout: 30000   // our fork only: a stuck request must not hold the whole grab
       })
       .then(response => response.data)
       .catch(error => {

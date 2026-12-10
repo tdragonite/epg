@@ -18,9 +18,9 @@ module.exports = {
   parser: function ({ content }) {
     const programs = []
     const data = JSON.parse(content)
-    const items = data.events
-    if (!items.length) return programs
+    const items = data.events || []
     items.forEach(item => {
+      if (!item.content) return   // our fork only: a broken event is skipped, the others stay
       const title = parseTitle(item)
       if (isFiller(item, title)) return
       const start = parseKickoff(item) || parseStart(item)
@@ -116,8 +116,8 @@ function parseSlotStop(item, start) {
 }
 
 function parseCategory(item) {
-  let category = item.content.genre.name || null
-  const subcategory = item.content.subgenre.name || null
+  let category = item.content.genre?.name || null
+  const subcategory = item.content.subgenre?.name || null
   if (category && subcategory) {
     category += `/${subcategory}`
   }

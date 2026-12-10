@@ -4,7 +4,8 @@
     "grab": "node -r @swc-node/register scripts/commands/epg/grab.ts",
     "lint": "npx eslint \"{scripts,tests,sites}/**/*.{ts,mts,js}\"",
     "test": "cross-env TZ=Pacific/Nauru npx jest --runInBand",
-    "prepare": "husky"
+    "prepare": "husky",
+    "canali": "node scripts/canali.js"
   },
   "private": true,
   "license": "UNLICENSED",
