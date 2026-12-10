@@ -37,7 +37,7 @@ module.exports = {
         return {
           title: cleanTitle(l.title.replace(/\s*[-–]?\s*Prima ?Tv\b/i, '').replace(/\s*\(it\d\)$/i, '')),
           premiere: /Prima ?Tv\b/i.test(l.title) ? 'Prima TV' : undefined,   // "Beautiful - PrimaTv"
-          description: l.description || null,
+          description: (l.description || '').replace(/\s*VISIONE (ADATTA A TUTTI|CONSIGLIATA CON LA PRESENZA DI UN ADULTO)\.?\s*$/, '') || null,   // the age note repeated on everything
           season: episode && !season ? '0' : season,
           episode,
           start: dayjs.utc(l.startTime),
