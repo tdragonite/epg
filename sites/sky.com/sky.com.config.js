@@ -347,6 +347,11 @@ function imageExists(url) {
   return imageChecks.get(url)
 }
 
+// SKY_IMAGES="<from>-<to>,..." (unix seconds): check the pictures only of the programmes in these windows (a guide that
+// shows pictures only for the next hours spares hundreds of requests); the others keep their picture unchecked
+const WINDOWS = String(process.env.SKY_IMAGES || '').split(',').map(w => w.split('-').map(Number)).filter(w => w.length === 2 && w.every(Number.isFinite))
+const wanted = p => !WINDOWS.length || WINDOWS.some(([a, b]) => p.stop.unix() > a && p.start.unix() < b)
+
 async function italianImages(programs, channel, range) {
   const byTitle = new Map()   // title -> pictures of that title on this channel, every day of the grab
   for (let d = range.start; !d.isAfter(range.lastDate.add(1, 'd')); d = d.add(1, 'd')) {
@@ -364,7 +369,7 @@ async function italianImages(programs, channel, range) {
     }
   }
   await Promise.all(programs.map(async p => {
-    if (p.image && (await imageExists(p.image))) return
+    if (!wanted(p) || (p.image && (await imageExists(p.image)))) return
     let found = null
     for (const u of byTitle.get(p.title) || []) {
       if (u !== p.image && (await imageExists(u))) {

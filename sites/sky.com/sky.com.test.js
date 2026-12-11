@@ -431,6 +431,23 @@ it('keeps only pictures that exist; otherwise the same title on the same channel
   expect(r[1].icon).toBe(good)
 })
 
+it('checks the pictures only inside the SKY_IMAGES windows, when given (our fork only)', async () => {
+  const st = dayjs.utc('2026-06-08T18:00:00Z').unix()
+  const data = { schedule: [{ sid: '227', events: [
+    { eid: 'a', st, d: 3600, t: 'Uno', sy: 'Trama.', programmeuuid: 'u1' },
+    { eid: 'b', st: st + 7200, d: 3600, t: 'Due', sy: 'Trama.', programmeuuid: 'u2' }] }] }
+  process.env.SKY_IMAGES = `${st - 60}-${st + 60}`
+  let isolated
+  jest.isolateModules(() => { isolated = require('./sky.com.config.js') })
+  delete process.env.SKY_IMAGES
+  const ax = require('axios')
+  ax.get.mockImplementation(u => (u.includes('epgsky') ? Promise.resolve({ data }) : Promise.reject(new Error('offline'))))
+  ax.head = jest.fn(() => Promise.reject(new Error('404')))
+  const r = await isolated.parser({ content: JSON.stringify(data), channel: { site_id: 'IT#227', xmltv_id: 'Nove.it@SD', name: 'Nove' }, date, config: { days: 1 } })
+  expect(ax.head).toHaveBeenCalledTimes(1)   // only "Uno": it is in the window
+  expect(r.map(p => !!p.image)).toEqual([false, true])   // "Due" keeps its picture, unchecked
+})
+
 it('finds the show of a title among the Warner Bros. Discovery shows', () => {
   const { match } = require('../../scripts/core/wbd')
   const list = [
