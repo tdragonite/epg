@@ -2,7 +2,7 @@
 // "piu'", "papa'", "Cafe'") and some repeat the title as description. A final vowel + ' becomes accented, except
 // short cut words ("po'", "Ma'", "da'", "ne'", "sta'") and words inside 'single quotes' (there ' closes the quote).
 const { genereSky, categoria } = require('./generi')
-const { primaTv } = require('./pulizia')
+const { primaTv, stagionePuntata, numeri, annoInCoda } = require('./pulizia')
 
 const PAROLE = {
   e: 'è', piu: 'più', puo: 'può', gia: 'già', giu: 'giù', cio: 'ciò', cosi: 'così', pero: 'però', percio: 'perciò',
@@ -90,8 +90,8 @@ function skyIt(e) {
     trama = m[2].trim()
   }
   let season = e.seasonnumber || null, episode = e.episodenumber || null
-  const se = /^S(\d+)\s*Ep\.?\s*(\d+)\b\s*-?\s*/.exec(trama) || /^Ep\.?\s*()(\d+)\b\s*-?\s*/.exec(trama)   // "Ep2 - ..."
-  if (se) { season = season || se[1] || null; episode = episode || se[2]; trama = trama.slice(se[0].length) }
+  const se = stagionePuntata(trama)
+  season = season || se[0]; episode = episode || se[1]; trama = se[2]
   // or the cut title ("Bande criminali - Le cronache...") goes on after season, episode and the episode name: "S1 Ep2 La famiglia Gambino - ...oscure: Quando..." or "...Hollywood. Matthew..."; the episode name stays
   const resto = /\.\.\.$/.test(titolo) && /^(.{0,80}? - )?\.\.\.\s*(.*?)(?::\s+|\.\s+|\.?$)([\s\S]*)$/.exec(trama)
   if (resto) {
@@ -100,14 +100,13 @@ function skyIt(e) {
   }
   const puntata = /^Puntata del \d{1,2}\/\d{1,2}\/\d{2,4}\s*-\s*/i.exec(trama)   // La7, after "S2026 Ep344"
   if (puntata) trama = trama.slice(puntata[0].length)
-  if (season && String(season).length > 2) season = null
-  if (episode && String(episode).length > 3) episode = null
+  ;[season, episode] = numeri(season, episode)
   const previouslyShown = (puntata && replica(puntata[0], e.st * 1000)) || undefined
   // no year field at Sky: Sky Cinema Uno ends the synopsis of its films with country and year, "(USA/AUS 2017)"; the
   // year leaves the text (the country stays)
-  const anno = /\s*\(([A-Z]{2,}(?:\/[A-Z]{2,})*) ((?:19|20)\d\d)\)\s*$/.exec(trama)
-  if (anno) trama = `${trama.slice(0, anno.index)} (${anno[1]})`
-  return { title: titolo, description: trama || null, season, episode, previouslyShown, premiere: prima ? 'Prima TV' : undefined, category: skyCategory(e, episode), date: anno ? `${anno[2]}-01-01` : undefined }
+  let anno
+  ;[trama, anno] = annoInCoda(trama)
+  return { title: titolo, description: trama || null, season, episode, previouslyShown, premiere: prima ? 'Prima TV' : undefined, category: skyCategory(e, episode), date: anno ? `${anno}-01-01` : undefined }
 }
 
 function skyCategory(e, episode) {

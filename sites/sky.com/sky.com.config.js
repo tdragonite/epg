@@ -10,7 +10,8 @@ dayjs.extend(utc)
 
 doFetch.setCheckResult(false).setDebugger(debug)
 
-const { skyIt } = require('../../scripts/core/italiano')   // Italian channels
+const { skyIt } = require('../../scripts/core/italiano')
+const { partita, FINE_PARTITA } = require('../../scripts/core/pulizia')   // Italian channels
 const wbd = require('../../scripts/core/wbd')   // pictures Sky lacks, Warner Bros. Discovery channels
 const ATLANTIS_API_ENDPOINT = 'https://atlantis.epgsky.com/as'
 const CHANNELS_FILE = path.join(__dirname, 'sky.com.channels.xml')
@@ -86,11 +87,11 @@ module.exports = {
         // live matches are marked "(live)" in the title (e.g. Prime Video Sportsbar): flag them, clean the title and
         // end them 2h15 after the start, like the Sky Sport slots
         const live = /\s*\(live\)$/i.test(event.t || '')
-        const end = live && start.add(8100, 's').isBefore(stop) ? start.add(8100, 's') : stop
+        const end = live && start.add(FINE_PARTITA, 's').isBefore(stop) ? start.add(FINE_PARTITA, 's') : stop
         // Italian channels: first broadcasts, cut titles, season/episode from the synopsis
         const it = !live && channel.site_id.startsWith('IT#') ? skyIt(event) : null
         programs.push({
-          title: live ? event.t.replace(/\s*\(live\)$/i, '').replace(/ v /, ' - ') : it ? it.title : event.t,
+          title: live ? partita(event.t.replace(/\s*\(live\)$/i, '')) : it ? it.title : event.t,
           keywords: live ? ['live'] : [],
           description: it ? it.description : event.sy,
           season: it ? it.season : event.seasonnumber,

@@ -11,4 +11,28 @@ const primaTv = titolo => [String(titolo || '').replace(PRIMA, ''), PRIMA.test(t
 // Dashes left by the cleaning: "A - - B" -> "A - B", "A -" -> "A"
 const trattini = titolo => titolo.replace(/(\s*[-–]\s*){2,}/g, ' - ').replace(/\s+[-–]\s*$/, '').trim()
 
-module.exports = { plain, primaTv, trattini }
+// Season and episode at the start of a synopsis, written the same way by Sky and Mediaset: "S13 Ep2 I nemici...",
+// "Ep. 10 - Seguiamo...". Gives season, episode and the text after them
+const SXE = /^(?:S(\d+)\s*)?Ep\.?\s*(\d+)\b\s*-?\s*/
+function stagionePuntata(testo) {
+  const m = SXE.exec(testo || '')
+  return m ? [m[1] || null, m[2], testo.slice(m[0].length)] : [null, null, testo]
+}
+
+// numbers that are not a season or an episode: a year as season ("S2026 Ep344" of the La7 talk shows), long codes.
+// Episodes up to 4 digits: "Un posto al sole" is past 7000
+const numeri = (season, episode) => [season && String(season).length <= 2 ? season : null, episode && String(episode).length <= 4 ? episode : null]
+
+// A film synopsis ending with country and year: Sky "... (USA/AUS 2017)", Mediaset "Regia di Steno; ITA 1967". Gives the
+// text without the year (the country stays) and the year
+const PAESE_ANNO = /([(;]\s*[A-Z]{2,}(?:\/[A-Z]{2,})*)\s+((?:19|20)\d\d)(\)?)\s*$/
+function annoInCoda(testo) {
+  const m = PAESE_ANNO.exec(testo || '')
+  return m ? [testo.slice(0, m.index) + m[1] + m[3], m[2]] : [testo, undefined]
+}
+
+// Live matches: "Hertha BSC vs. SV Darmstadt", "Arsenal v Chelsea" -> "Home - Away"; a match ends 2h15 after the kick-off
+const partita = titolo => titolo.replace(/\s+(?:vs\.?|v)\s+/i, ' - ')
+const FINE_PARTITA = 8100
+
+module.exports = { plain, primaTv, trattini, stagionePuntata, numeri, annoInCoda, partita, FINE_PARTITA }

@@ -2,7 +2,7 @@ const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
 const timezone = require('dayjs/plugin/timezone')
 const axios = require('axios')
-const { plain } = require('../../scripts/core/pulizia')
+const { plain, numeri, partita, FINE_PARTITA } = require('../../scripts/core/pulizia')
 
 dayjs.extend(utc)
 dayjs.extend(timezone)
@@ -81,7 +81,7 @@ function parseTitle(item) {
     .replace('Uel/ Uecl', 'Europa e Conference League')
     .trim()
   // live matches are "Home - Away"; Sky sometimes writes "Hertha BSC vs. SV Darmstadt 98"
-  if (item.programHighlights === 'L') title = title.replace(/\s+vs\.?\s+/i, ' - ')
+  if (item.programHighlights === 'L') title = partita(title)
   // DAZN puts the competition and the year first ("Serie A F 2026 Milan - Fiorentina"): only the match
   if (item.programHighlights === 'L') title = title.replace(/^.+?\s20\d{2}\s+(?=\S.*\s-\s)/, '')
   const ep = /^Ep\.?\s*(\d+)$/.exec(title)
@@ -122,7 +122,7 @@ function parseSlotStop(item, start) {
   const stop = parseStop(item)
   const n = item.channel && item.channel.number
   if (item.programHighlights !== 'L' || !(n >= 251 && n <= 259) || !stop || !start) return stop
-  const cap = start.add(8100, 's')
+  const cap = start.add(FINE_PARTITA, 's')
 
   return cap.isBefore(stop) ? cap : stop
 }
@@ -166,17 +166,8 @@ function parseImage(item) {
   return cover && cover.img && cover.img.url ? `https://guidatv.sky.it${cover.img.url}` : null
 }
 
-function parseSeason(item) {
-  if (!item.content.seasonNumber) return null
-  if (String(item.content.seasonNumber).length > 2) return null
-  return item.content.seasonNumber
-}
-
-function parseEpisode(item) {
-  if (!item.content.episodeNumber) return null
-  if (String(item.content.episodeNumber).length > 3) return null
-  return item.content.episodeNumber
-}
+const parseSeason = item => numeri(item.content.seasonNumber, null)[0] || null
+const parseEpisode = item => numeri(null, item.content.episodeNumber)[1] || null
 
 // Sky marks live events with programHighlights = 'L'; its football studio shows get the same flag and the same
 // fields as the matches, so they are told apart by name

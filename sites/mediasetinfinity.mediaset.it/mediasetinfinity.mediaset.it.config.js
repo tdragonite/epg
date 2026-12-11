@@ -5,7 +5,7 @@ const utc = require('dayjs/plugin/utc')
 dayjs.extend(utc)
 
 const { fixCaps } = require('../../scripts/core/italiano')
-const { primaTv, trattini } = require('../../scripts/core/pulizia')
+const { primaTv, trattini, stagionePuntata, numeri, annoInCoda } = require('../../scripts/core/pulizia')
 const { genere, categoria } = require('../../scripts/core/generi')
 const { skySeries } = require('../../scripts/core/skyguide')
 
@@ -13,9 +13,6 @@ const { skySeries } = require('../../scripts/core/skyguide')
 // "[Azione] - " leaves the synopsis and is the genre when the card of the programme has none
 const GENERE = /^\[([^\]]+)\]\s*-\s*/
 const isFilm = l => l.p.programType === 'movie' || l.p['mediasetprogram$subType'] === 'Movie' || GENERE.test(l.description)
-// the synopsis of a film ends with director, country and year, "Regia di Steno; ITA 1967": the year when the card has
-// none; it leaves the text, the country stays ("Regia di Steno; ITA")
-const CODA = /;\s*([A-Z]{2,}(?:\/[A-Z]{2,})*)\s+((?:19|20)\d\d)\s*$/
 // live matches: "Juventus - Sassuolo" with the short description "Coppa Italia - Ottavi" (the "Coppa italia live"
 // studio around it is not a match); category "Sport/Calcio" and the competition, as Sky
 const PARTITA = /^(Coppa Italia|Supercoppa[\w ]*)\b/i
@@ -80,12 +77,13 @@ module.exports = {
       let description = l.description.replace(AGE_NOTE, ' ').trim()
       const g = GENERE.exec(description)
       if (g) description = description.slice(g[0].length)
-      const coda = film ? CODA.exec(description) : null
-      if (coda) description = `${description.slice(0, coda.index)}; ${coda[1]}`
+      // a film synopsis ends with director, country and year ("Regia di Steno; ITA 1967"): the year when the card has none
+      let coda
+      if (film) [description, coda] = annoInCoda(description)
       // a field first (the card), the text only when there is none
-      const year = c.year || (film && coda ? coda[2] : serie ? l.anno : undefined)
-      const season = c.season || (l.shortDescription.match(/\bS(\d+)\b/) || [])[1] || null   // "S5 Ep2", "S4 Ep9 La morte ci separa"
-      const episode = c.episode || (l.shortDescription.match(/\bEp(\d+)\b/) || [])[1] || null
+      const year = c.year || (film ? coda : serie ? l.anno : undefined)
+      const se = stagionePuntata(l.shortDescription)   // "S4 Ep9 La morte ci separa"
+      const [season, episode] = numeri(c.season || se[0], c.episode || se[1])
       const [title, prima] = primaTv(l.title.replace(/\s*\(it\d\)$/i, ''))   // "Beautiful - PrimaTv"
       return {
         title: fixCaps(trattini(title)),

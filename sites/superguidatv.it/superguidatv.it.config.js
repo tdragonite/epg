@@ -1,4 +1,5 @@
 const cheerio = require('cheerio')
+const { numeri } = require('../../scripts/core/pulizia')
 const axios = require('axios')
 const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
@@ -107,8 +108,9 @@ function parseStart($item, date) {
 // "(St. 17 - Ep. 13)" -> season 17, episode 13; a year as season ("St. 2026" of the news) is not a season
 function parseSeasonEpisode($item) {
   const m = /\((?:St\.|Stagione)\s*(\d+)\s*-\s*Ep\.\s*(\d+)\)/i.exec($item('p').eq(1).text())
-  if (!m || m[1].length > 2) return {}
-  return { season: m[1], episode: m[2] }
+  if (!m) return {}
+  const [season, episode] = numeri(m[1], m[2])
+  return season ? { season, episode } : {}
 }
 
 // "Piazzapulita (St. 17 - Ep. 13)" -> "Piazzapulita"

@@ -4,7 +4,7 @@ const utc = require('dayjs/plugin/utc')
 const timezone = require('dayjs/plugin/timezone')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
 const { fixCaps, replica } = require('../../scripts/core/italiano')
-const { primaTv, trattini } = require('../../scripts/core/pulizia')
+const { primaTv, trattini, numeri } = require('../../scripts/core/pulizia')
 const { genere, categoria } = require('../../scripts/core/generi')
 const { skyFilm } = require('../../scripts/core/skyguide')   // films RaiPlay does not mark
 
@@ -144,17 +144,8 @@ function parseURL(item) {
   return url
 }
 
-function parseSeason(item) {
-  if (!item.season) return null
-  if (String(item.season).length > 2) return null
-  return item.season
-}
-
-function parseEpisode(item) {
-  if (!item.episode) return null
-  if (String(item.episode).length > 4) return null // "Un posto al sole" is past episode 7000
-  return item.episode
-}
+const parseSeason = item => numeri(item.season, null)[0] || null
+const parseEpisode = item => numeri(null, item.episode)[1] || null
 
 // Rai 5 starts some descriptions with the title, "Prima Visione RAI" and the genre in capitals ("... Puntata 58 Prima
 // Visione RAI - RUBRICA - In questa puntata..."): only the text after them stays; Rai 4 starts with "Prima Visione
