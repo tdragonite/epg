@@ -42,7 +42,22 @@ async function skyGuide(xmltvId, start, title) {
   if (!group || !start || a.length < 4) return undefined
   const sid = GROUPS[group][id]
   const e = ((await day(group, romeDay(start)))[sid] || []).find(e => Math.abs(e.st - start.unix()) <= 900 && plain(e.t).slice(0, 8) === a.slice(0, 8))
-  return e ? skyCategory(e, e.episodenumber) : undefined
+  return e ? skyCategory(await codici(group, e), e.episodenumber) : undefined
+}
+
+// When Sky reloads a schedule its events may come back for a while with no genre codes (eg 0; seen on 11-12-2026: same
+// programmes, times moved by seconds), the rest stays: then the codes of another programme of the same series
+// (seriesuuid), in the days already asked (no new request)
+async function codici(group, e) {
+  if (e.eg || !e.seriesuuid) return e
+  for (const [key, file] of files) {
+    if (!key.startsWith(group)) continue
+    for (const events of Object.values(await file)) {
+      const o = events.find(x => x.eg && x.seriesuuid === e.seriesuuid)
+      if (o) return { ...e, eg: o.eg, esg: o.esg }
+    }
+  }
+  return e
 }
 
 const kind = (c, k) => ([].concat(c || [])[0] === k ? c : undefined)
