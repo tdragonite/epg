@@ -2,6 +2,7 @@ const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
 const timezone = require('dayjs/plugin/timezone')
 const axios = require('axios')
+const { plain } = require('../../scripts/core/pulizia')
 
 dayjs.extend(utc)
 dayjs.extend(timezone)
@@ -87,10 +88,9 @@ function parseTitle(item) {
   const slug = /\/programmi-tv\/[^/]+\/([^/]+)\//.exec(item.content.url || '')
   if (slug) {
     const name = slug[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-    const norm = t => t.toLowerCase().replace(/[^a-z0-9]/g, '')
     if (ep) title = name // the episode number is already in the episode field
     // an episode whose title is only the episode name ("Pisa" of 4 Ristoranti): put the show name first
-    else if (title && /\/stagione-\d+\/episodio-\d+\//.test(item.content.url) && !norm(title).includes(norm(name))) title = `${name} · ${title}`
+    else if (title && /\/stagione-\d+\/episodio-\d+\//.test(item.content.url) && !plain(title).includes(plain(name))) title = `${name} · ${title}`
   }
 
   return title

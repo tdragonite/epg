@@ -6,6 +6,7 @@
 // the source's own.
 const axios = require('axios')
 const { skyCategory } = require('./italiano')
+const { plain } = require('./pulizia')
 
 const HAWK = 'https://awk.epgsky.com/hawk/linear/schedule/'
 // xmltv_id (without the quality suffix) -> Sky service id (sky.com.channels.xml, territory IT), by source
@@ -31,7 +32,6 @@ function day(group, key) {
   return files.get(group + key)
 }
 
-const plain = t => String(t || '').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '')   // "El Niño" = "El Nin'o"
 
 // same channel, start within 15 minutes and the same title (first 8 letters: a change of schedule moves things) ->
 // the Sky category: 'Film', ['Film', genre], 'Serie TV' or undefined

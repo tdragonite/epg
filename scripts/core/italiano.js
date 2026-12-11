@@ -2,6 +2,7 @@
 // "piu'", "papa'", "Cafe'") and some repeat the title as description. A final vowel + ' becomes accented, except
 // short cut words ("po'", "Ma'", "da'", "ne'", "sta'") and words inside 'single quotes' (there ' closes the quote).
 const { genereSky, categoria } = require('./generi')
+const { primaTv } = require('./pulizia')
 
 const PAROLE = {
   e: 'è', piu: 'più', puo: 'può', gia: 'già', giu: 'giù', cio: 'ciò', cosi: 'così', pero: 'però', percio: 'perciò',
@@ -81,8 +82,7 @@ function replica(testo, inizio) {
 // Series: genre 1 (entertainment) sub-genre 1 ("Fiction" on guidatv.sky.it) or 5 (soaps: Beautiful, La promessa), or a
 // "film" with an episode number; an episode number is required (the specials of a series have the same code).
 function skyIt(e) {
-  let titolo = (e.t || '').trim(), trama = (e.sy || '').trim(), prima = false
-  if (/\s*-?\s*1\^\s*TV\s*$/i.test(titolo)) { prima = true; titolo = titolo.replace(/\s*-?\s*1\^\s*TV\s*$/i, '') }
+  let [titolo, prima] = primaTv((e.t || '').trim()), trama = (e.sy || '').trim()
   titolo = titolo.replace(/\s*\(diretta\)\s*$/i, '')
   if (/\.\.\.$/.test(titolo) && trama.startsWith('...')) {   // "... disordinati di viaggio. S1 Ep15 Torino"
     const m = /^\.\.\.\s*(.*?)(?:\.\s+|\.?$)([\s\S]*)$/.exec(trama)

@@ -7,7 +7,7 @@ const GENERI = ['Azione', 'Avventura', 'Animazione', 'Biografico', 'Commedia', '
 const ALIAS = { crime: 'Giallo', mistery: 'Giallo', mystery: 'Giallo', noir: 'Giallo', romantico: 'Sentimentale', sitcom: 'Commedia',
   brillante: 'Commedia', comico: 'Commedia', anime: 'Animazione', cartoni: 'Animazione', spionaggio: 'Thriller', biografia: 'Biografico',
   soap: 'Soap opera', musical: 'Musicale', bellico: 'Guerra', scifi: 'Fantascienza' }
-const chiave = s => s.normalize('NFD').toLowerCase().replace(/[^a-z]/g, '')
+const { plain: chiave } = require('./pulizia')
 const NOMI = Object.fromEntries([...GENERI.map(g => [chiave(g), g]), ...Object.entries(ALIAS)])
 
 // Sky film sub-genre codes (esg when eg = 3). Sky does not publish the table: read by comparing the same films with the

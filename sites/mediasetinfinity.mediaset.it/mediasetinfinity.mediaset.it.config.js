@@ -5,6 +5,7 @@ const utc = require('dayjs/plugin/utc')
 dayjs.extend(utc)
 
 const { fixCaps } = require('../../scripts/core/italiano')
+const { primaTv, trattini } = require('../../scripts/core/pulizia')
 const { genere, categoria } = require('../../scripts/core/generi')
 const { skySeries } = require('../../scripts/core/skyguide')
 
@@ -85,9 +86,10 @@ module.exports = {
       const year = c.year || (film && coda ? coda[2] : serie ? l.anno : undefined)
       const season = c.season || (l.shortDescription.match(/\bS(\d+)\b/) || [])[1] || null   // "S5 Ep2", "S4 Ep9 La morte ci separa"
       const episode = c.episode || (l.shortDescription.match(/\bEp(\d+)\b/) || [])[1] || null
+      const [title, prima] = primaTv(l.title.replace(/\s*\(it\d\)$/i, ''))   // "Beautiful - PrimaTv"
       return {
-        title: cleanTitle(l.title.replace(/\s*[-–]?\s*Prima ?Tv\b/i, '').replace(/\s*\(it\d\)$/i, '')),
-        premiere: /Prima ?Tv\b/i.test(l.title) ? 'Prima TV' : undefined,   // "Beautiful - PrimaTv"
+        title: fixCaps(trattini(title)),
+        premiere: prima ? 'Prima TV' : undefined,
         category: comp ? ['Sport/Calcio', comp] : film ? categoria('Film', genere(c.genere || l.genere || (g && g[1])))
           : serie ? categoria('Serie TV', genere(l.genere)) : undefined,
         date: (film || serie) && year ? dayjs.utc(`${year}-01-01`) : undefined,   // year of production
@@ -124,6 +126,3 @@ function getCards(date, guids) {
 }
 
 // "Forum -" -> "Forum", "THE BIG BANG THEORY" -> "The Big Bang Theory"
-function cleanTitle(title) {
-  return fixCaps(title.replace(/\s+[-–]\s*$/, '').trim())
-}

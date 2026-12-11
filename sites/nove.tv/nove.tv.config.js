@@ -1,6 +1,7 @@
 const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
 const timezone = require('dayjs/plugin/timezone')
+const { primaTv } = require('../../scripts/core/pulizia')
 dayjs.extend(utc)
 dayjs.extend(timezone)
 
@@ -32,14 +33,14 @@ module.exports = {
           for (const item of d.programs || []) {
             const start = parseTime(item.start_dt)
             if (!item.show_name || start.utc().format('YYYY-MM-DD') !== day) continue
-            const premiere = /\s*-\s*1\^\s*TV\s*$/i
+            const [title, prima] = primaTv(item.show_name)
             programs.push({
-              title: item.show_name.replace(premiere, '').trim(),
+              title: title.trim(),
               sub_title: /^St\.\s*\d*\s*Ep\.\s*\d*$/.test(item.title || '') ? null : item.title || null,
               description: item.description || null,
               season: item.season || null,
               episode: item.episode || null,
-              premiere: premiere.test(item.show_name) ? 'Prima TV' : undefined,
+              premiere: prima ? 'Prima TV' : undefined,
               start,
               stop: parseTime(item.end_dt)
             })

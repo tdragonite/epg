@@ -4,6 +4,7 @@ const utc = require('dayjs/plugin/utc')
 const timezone = require('dayjs/plugin/timezone')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
 const { fixCaps, replica } = require('../../scripts/core/italiano')
+const { primaTv, trattini } = require('../../scripts/core/pulizia')
 const { genere, categoria } = require('../../scripts/core/generi')
 const { skyFilm } = require('../../scripts/core/skyguide')   // films RaiPlay does not mark
 
@@ -33,8 +34,10 @@ module.exports = {
       // start of the description: then the programme name is used
       const cut = item.name.length === 40 && (item.description || '').startsWith(item.name) && item.program && item.program.name
       const name = cut ? item.program.name : item.name
-      // "Prima Visione RAI" (only Rai 5 writes it, at the end of the title or in the description)
-      const premiere = /Prima Visione/i.test(name + ' ' + (item.description || ''))
+      // "Prima Visione RAI" at the end of the title, or only in the description (Rai 4, Rai 5): then a name cut at
+      // 40 characters may end with "Prima"
+      const [title, prima] = primaTv(name)
+      const premiere = prima || /Prima Visione/i.test(item.description || '')
       const sport = parseSport(item)
       const previouslyShown = replica(name, start.valueOf())   // the date leaves the title: on a repeat it stays here
       // RaiPlay does not mark first broadcasts of series: the first episode in prime time (20:30-23:00) is taken as one
@@ -43,7 +46,7 @@ module.exports = {
       const firstEpisode = episode === '1' && hm >= '20:30' && hm < '23:00' && !previouslyShown
 
       programs.push({
-        title: sport ? sport.title : cleanTitle(premiere ? name.replace(/\s*Prima( Visione( RAI)?)?\s*$/i, '') : name),
+        title: sport ? sport.title : cleanTitle(premiere ? title.replace(/\s+Prima$/, '') : title),
         premiere: premiere || firstEpisode ? 'Prima TV' : undefined,
         description: cleanDescription(item),
         previouslyShown,
@@ -166,7 +169,7 @@ function cleanDescription(item) {
 // "Porta a Porta - Puntata del 09/12/2026", "Una piccola formalità - S1E3 - Scegli il tuo gusto", "Passaggi del 11/12/2026":
 // keep only the name (season and episode stay in their own fields)
 function cleanTitle(title) {
-  return fixCaps(
+  return fixCaps(trattini(
     title
       .trim()
       .replace(/\s*[-–]?\s*Puntata del \d{1,2}\/\d{1,2}\/\d{2,4}/i, '')
@@ -177,8 +180,5 @@ function cleanTitle(title) {
       .replace(/\s*[-–]\s*E\d+(?=\s*[-–]|$)/, '') // "Ordine e Disordine - E1 - L'energia"
       .replace(/\s+Puntata$/i, '')
       .replace(/\s*(?:[-–]\s*|\bdel\s+)?\d{1,2}\/\d{1,2}\/\d{2,4}$/i, '')
-      .replace(/(\s*[-–]\s*){2,}/g, ' - ')
-      .replace(/\s+[-–]\s*$/, '')
-      .trim()
-  )
+  ))
 }

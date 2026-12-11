@@ -24,7 +24,7 @@ const SITES = {
 
 const shows = new Map()
 
-const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
+const { plain: norm } = require('./pulizia')
 const head = t => norm(String(t || '').split(':')[0])   // "Fratelli di Crozza: tutte le puntate" -> "fratellidicrozza"
 const slug = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
