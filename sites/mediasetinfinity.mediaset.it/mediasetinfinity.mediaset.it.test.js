@@ -1,16 +1,21 @@
-const { parser, url } = require('./mediasetinfinity.mediaset.it.config.js')
-const axios = require('axios')
 const fs = require('fs')
 const path = require('path')
+const os = require('os')
+process.env.MEDIASET_MEMORIA = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mediaset-')), 'memoria.json')
+const { parser, url } = require('./mediasetinfinity.mediaset.it.config.js')
+const axios = require('axios')
 const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
 dayjs.extend(utc)
 
 jest.mock('axios')
 jest.mock('../../scripts/core/skyguide', () => ({ skySeries: jest.fn(async (id, start, title) => (title === 'Chicago Fire' ? 'Serie TV' : undefined)) }))
+// seasons: 555 (2023, a series), 777 (2010, typology "Serie TV" while its episodes have none)
+const SEASONS = [{ id: 'x/TvSeason/555', startYear: 2023, 'mediasettvseason$typology': 'Serie TV' }, { id: 'x/TvSeason/777', startYear: 2010, 'mediasettvseason$typology': 'Serie TV' }]
 axios.get.mockImplementation(u => u.includes('all-programs') && u.includes('F9990001')
   ? Promise.resolve({ data: { entries: [{ guid: 'F9990001', year: 1999, tvSeasonNumber: 2, tvSeasonEpisodeNumber: 7, tags: [{ scheme: 'primaryGenre', title: 'Crime' }] }] } })
-  : Promise.reject(new Error('offline')))
+  : u.includes('tv-seasons') ? Promise.resolve({ data: { entries: SEASONS.filter(s => u.includes(s.id.split('/').pop())) } })
+    : Promise.reject(new Error('offline')))
 
 const date = dayjs.utc('2026-12-10', 'YYYY-MM-DD').startOf('d')
 const channel = { site_id: 'C5', xmltv_id: 'Canale5.it@SD' }
@@ -25,7 +30,9 @@ it('asks 24 hours of every channel grabbed, the same address for every channel o
   const config = { channels: ['C5', 'I1'] }
   const u = url({ channel, date, config })
   expect(u).toBe(url({ channel: { site_id: 'I1' }, date, config }))
-  expect(u).toBe(`https://feed.entertainment.tv.theplatform.eu/f/PR1GhC/mediaset-prod-all-listings-v2?byCallSign=C5%7CI1&byListingTime=${date.valueOf()}~${date.add(1, 'd').valueOf()}`)
+  expect(u).toBe(`https://feed.entertainment.tv.theplatform.eu/f/PR1GhC/mediaset-prod-all-listings-v2?byCallSign=C5%7CI1&byListingTime=${date.valueOf()}~${date.add(1, 'd').valueOf()}`
+    + '&fields=guid,listings.startTime,listings.endTime,listings.%24description,listings.mediasetlisting%24epgTitle,listings.mediasetlisting%24shortDescription,'
+    + 'listings.program.guid,listings.program.title,listings.program.programType,listings.program.tags,listings.program.thumbnails,listings.program.tvSeasonId')
 })
 
 it('can parse response', async () => {
@@ -81,4 +88,18 @@ it('takes the big still and the series of the card; without them, no picture', a
 it('reads the live matches of the Coppa Italia, not the studio around them', async () => {
   const r = await parser({ content: feed([one('Juventus - Sassuolo', '', {}, 'Coppa Italia - Ottavi'), one('Coppa italia live-')]), channel, date })
   expect(r.map(p => [p.title, p.category, p.keywords])).toEqual([['Juventus - Sassuolo', ['Sport/Calcio', 'Coppa Italia'], ['live']], ['Coppa italia live-', undefined, undefined]])
+})
+
+it('takes the typology from the season, or from another episode of the same TV season, before asking Sky', async () => {
+  const { skySeries } = require('../../scripts/core/skyguide')
+  skySeries.mockClear()
+  const r = await parser({ content: feed([
+    one('Monk', '', { guid: 'F3000001010001', tvSeasonId: 'x/TvSeason/777' }),   // empty card, its season says Serie TV
+    one('Cold Case', '', { guid: 'F3000002010016', tags: [{ scheme: 'typology', title: 'Serie TV' }] }),
+    one('Cold Case', '', { guid: 'F3000002010017' }),   // empty card, the episode before says Serie TV
+    one('Tg4', '', { guid: 'F3000003010001' })   // nobody knows: Sky
+  ]), channel, date })
+  expect(r.map(p => [p.category, p.date && p.date.year()])).toEqual([['Serie TV', 2010], ['Serie TV', undefined], ['Serie TV', undefined], [undefined, undefined]])
+  expect(skySeries).toHaveBeenCalledTimes(1)
+  expect(JSON.parse(fs.readFileSync(process.env.MEDIASET_MEMORIA, 'utf8'))).toMatchObject({ F3000001: ['Serie TV', expect.any(Number)], F3000002: ['Serie TV', expect.any(Number)] })
 })
