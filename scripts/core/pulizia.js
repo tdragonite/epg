@@ -19,6 +19,22 @@ function stagionePuntata(testo) {
   return m ? [m[1] || null, m[2], testo.slice(m[0].length)] : [null, null, testo]
 }
 
+// The episode name after season and episode, before " - " and the synopsis (Sky has no field for it): "S1 Ep2 Gli anni
+// della follia - Tra i..." -> "Gli anni della follia"; "S1 Ep2 - Tra i..." has none
+function nomeInTrama(testo) {
+  const m = SXE.exec(testo || '')
+  const n = m && !m[0].includes('-') && /^(.{1,80}?)\s+-\s+\S/.exec(testo.slice(m[0].length))
+  return n ? n[1].trim() : null
+}
+
+// An episode name worth showing: not a date, "Puntata del ...", "Episodio 5", "Ep. 3" nor the title again. Gives it
+// without a date at the end ("Galapagos - 03/09/2024") or null
+function nomePuntata(nome, titolo) {
+  const n = String(nome || '').replace(/\s*[-–]?\s*\d{1,2}\/\d{1,2}\/\d{2,4}$/, '').trim()
+  if (!n || /^(?:puntata\b|episodio\s*\d+$|ep\.?\s*\d+$|parte\s*\d+$|st\.?\s*\d+)/i.test(n) || plain(n) === plain(titolo)) return null
+  return n
+}
+
 // numbers that are not a season or an episode: a year as season ("S2026 Ep344" of the La7 talk shows), long codes.
 // Episodes up to 4 digits: "Un posto al sole" is past 7000
 const numeri = (season, episode) => [season && String(season).length <= 2 ? season : null, episode && String(episode).length <= 4 ? episode : null]
@@ -35,4 +51,4 @@ function annoInCoda(testo) {
 const partita = titolo => titolo.replace(/\s+(?:vs\.?|v)\s+/i, ' - ')
 const FINE_PARTITA = 8100
 
-module.exports = { plain, primaTv, trattini, stagionePuntata, numeri, annoInCoda, partita, FINE_PARTITA }
+module.exports = { plain, primaTv, trattini, stagionePuntata, nomeInTrama, nomePuntata, numeri, annoInCoda, partita, FINE_PARTITA }

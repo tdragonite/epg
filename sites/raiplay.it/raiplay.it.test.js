@@ -10,7 +10,7 @@ dayjs.extend(customParseFormat)
 dayjs.extend(utc)
 
 jest.mock('axios')
-axios.get.mockImplementation(u => u.endsWith('/programmi/predator2.json') ? Promise.resolve({ data: { program_info: { year: '1990' } } }) : Promise.reject(new Error('offline')))
+axios.get.mockImplementation(u => u.endsWith('/programmi/info/predator2.json') ? Promise.resolve({ data: { details: [{ type: 'label', key: 'year', value: '1990' }, { type: 'label', key: 'country', value: 'USA' }] } }) : Promise.reject(new Error('offline')))
 jest.mock('../../scripts/core/skyguide', () => ({ skyFilm: jest.fn(async (id, start, title) => (title === 'The painter' ? ['Film', 'Thriller'] : undefined)) }))
 
 const date = dayjs.utc('2022-05-03', 'YYYY-MM-DD')
@@ -36,7 +36,7 @@ it('can parse response', async () => {
     {
       start: '2022-05-03T17:40:00.000Z',
       stop: '2022-05-03T18:30:00.000Z',
-      title: 'The Good Doctor - La prima volta',
+      title: 'The Good Doctor',
       description:
         "Shaun affronta il suo primo intervento. Il caso si rivela complicato e, nonostante Shaun abbia un'idea geniale, sarà Andrews a portare a termine l'operazione.",
       season: '3',
@@ -87,11 +87,11 @@ it('marks films from their typology', async () => {
   expect((await parser({ content, date })).map(p => p.category)).toEqual(['Film', 'Serie TV', ['Film', 'Thriller'], undefined, ['Film', 'Fantascienza'], ['Film', 'Drammatico'], ['Film', 'Giallo'], 'Film'])
 })
 
-it('takes the year of a film or a series from the year field of its programme page, one request per page', async () => {
+it('takes the year of a film or a series from the year of the info card of its programme, one request per card', async () => {
   axios.get.mockClear()
-  const ev = (name, path) => ({ name, hour: '21:20', duration_in_minutes: '100 min', dfp: { escaped_typology_name: 'Film' }, program: path ? { path_id: path } : undefined })
-  const content = JSON.stringify({ events: [ev('Predator 2', '/programmi/predator2.json'), ev('Predator 2', '/programmi/predator2.json'), ev('Fuori catalogo'),
-    { ...ev('Predator S1E2', '/programmi/predator2.json'), dfp: { escaped_typology_name: 'SerieTV' } }] })
+  const ev = (name, path) => ({ name, hour: '21:20', duration_in_minutes: '100 min', dfp: { escaped_typology_name: 'Film' }, program: path ? { info_url: path } : undefined })
+  const content = JSON.stringify({ events: [ev('Predator 2', '/programmi/info/predator2.json'), ev('Predator 2', '/programmi/info/predator2.json'), ev('Fuori catalogo'),
+    { ...ev('Predator S1E2', '/programmi/info/predator2.json'), dfp: { escaped_typology_name: 'SerieTV' } }] })
   const r = await parser({ content, date })
   expect(r.map(p => p.date)).toEqual(['1990-01-01', '1990-01-01', undefined, '1990-01-01'])
   expect(axios.get).toHaveBeenCalledTimes(1)
@@ -135,4 +135,12 @@ it('takes the first episode of a series in prime time as a first broadcast, not 
   const content = JSON.stringify({ events: [ev('02:30', '1'), ev('21:20', '1'), ev('22:10', '2')] })
   const r = await parser({ content, date: dayjs.utc('2026-12-12', 'YYYY-MM-DD') })
   expect(r.map(p => p.premiere)).toEqual([undefined, 'Prima TV', undefined])
+})
+
+it('takes the episode name out of the title, as on the other channels; not a date or a number', async () => {
+  const ev = (name, episode_title, season = '', episode = '') => ({ name, episode_title, season, episode, hour: '21:20', duration_in_minutes: '50 min', program: { name: name.split(' ')[0] } })
+  const content = JSON.stringify({ events: [ev('Skam Italia S1E11 - Una scelta stupida', 'Una scelta stupida', '1', '11'), ev('Porta a Porta - Puntata del 10/12/2026', 'Puntata del 10/12/2026', '2026/27', '23'),
+    ev('Fire Country S2E4 Troppe incognite', 'Troppe incognite', '2', '4'), ev('Passepartout: Dialoghi con il sacro', 'Dialoghi con il sacro'), ev('Un giorno per... Gli oceani', 'Gli oceani')] })
+  expect((await parser({ content, date })).map(p => [p.title, p.sub_title, p.category])).toEqual([
+    ['Skam Italia', 'Una scelta stupida', 'Serie TV'], ['Porta a Porta', null, undefined], ['Fire Country', 'Troppe incognite', 'Serie TV'], ['Passepartout', 'Dialoghi con il sacro', undefined], ['Un giorno per...', 'Gli oceani', undefined]])
 })

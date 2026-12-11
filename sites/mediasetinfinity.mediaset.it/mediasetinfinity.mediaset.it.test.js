@@ -43,7 +43,7 @@ it('can parse response', async () => {
     ['Forum', null, null, undefined]
   ])
   expect(r[1]).toMatchObject({ description: 'Omer e Ogulcan affrontano una dura giornata.', start: '2026-12-10T20:21:00.000Z', stop: '2026-12-10T21:14:00.000Z' })
-  expect((await parser({ content, channel: { site_id: 'LB' }, date })).map(p => [p.title, p.season, p.episode])).toEqual([['The Big Bang Theory', '2', '17'], ['Drive up', null, null]])
+  expect((await parser({ content, channel: { site_id: 'LB' }, date })).map(p => [p.title, p.season, p.episode, p.sub_title])).toEqual([['The Big Bang Theory', '2', '17', 'Il binario'], ['Drive up', null, null, undefined]])
 })
 
 it('drops the age notes from the synopsis', async () => {

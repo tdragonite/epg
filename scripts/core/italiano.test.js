@@ -44,22 +44,22 @@ it('joins a short preview to the show right after it', () => {
 
 it('cleans sky.com events of Italian channels', () => {
   const st = Date.UTC(2026, 11, 10, 19) / 1000   // 10/12/2026 20:00 in Rome
-  expect(skyIt({ t: 'Tg La7', st, sy: 'S2026 Ep344 Puntata del 10/12/2026 - Le notizie del giorno.' }).description).toBe('Le notizie del giorno.')
+  expect(skyIt({ t: 'Tg La7', st, sy: 'S2026 Ep344 Puntata del 10/12/2026 - Le notizie del giorno.' })).toMatchObject({ description: 'Le notizie del giorno.', sub_title: undefined })
   expect(skyIt({ t: 'Otto e mezzo', st, sy: 'Puntata del 3/12/2026 - Ospiti.' })).toMatchObject({ description: 'Ospiti.', previouslyShown: { start: '20261203' } })
   expect(skyIt({ t: 'Bad Boys', eg: 3, esg: 4, sy: 'Due agenti a Miami. (USA/AUS 2017)' }))
     .toMatchObject({ description: 'Due agenti a Miami. (USA/AUS)', date: '2017-01-01', category: ['Film', 'Azione'] })
   expect(skyIt({ t: 'Bande criminali - Le cronache...', sy: 'S1 Ep2 La famiglia Gambino - ...oscure: Quando John Gotti si stanca.' }))
-    .toMatchObject({ title: 'Bande criminali - Le cronache oscure', description: 'La famiglia Gambino - Quando John Gotti si stanca.', season: '1', episode: '2' })
+    .toMatchObject({ title: 'Bande criminali - Le cronache oscure', sub_title: 'La famiglia Gambino', description: 'Quando John Gotti si stanca.', season: '1', episode: '2' })
   expect(skyIt({ t: 'Matthew Perry:Tragedia a...', sy: 'S1 Ep1 - ...Hollywood: Matthew Perry viene trovato.' }))
     .toMatchObject({ title: 'Matthew Perry:Tragedia a Hollywood', description: 'Matthew Perry viene trovato.' })
   expect(skyIt({ t: 'Il Delitto Mattei', sy: 'Ep2 - Scritta da Didi Gnocchi' })).toMatchObject({ description: 'Scritta da Didi Gnocchi', episode: '2' })
   expect(skyIt({ t: 'Cortesie per gli ospiti - 1^TV', sy: 'S23 Ep19 Sofia e Laura vs Alessandro - La tradizione' }))
-    .toEqual({ title: 'Cortesie per gli ospiti', description: 'Sofia e Laura vs Alessandro - La tradizione', season: '23', episode: '19', premiere: 'Prima TV' })
+    .toEqual({ title: 'Cortesie per gli ospiti', sub_title: 'Sofia e Laura vs Alessandro', description: 'La tradizione', season: '23', episode: '19', premiere: 'Prima TV' })
   expect(skyIt({ t: 'Italia per due: Consigli... 1^TV', sy: '... disordinati di viaggio. S1 Ep15 Torino - Benedetta e Fabio' }))
-    .toEqual({ title: 'Italia per due: Consigli disordinati di viaggio', description: 'Torino - Benedetta e Fabio', season: '1', episode: '15', premiere: 'Prima TV' })
+    .toEqual({ title: 'Italia per due: Consigli disordinati di viaggio', sub_title: 'Torino', description: 'Benedetta e Fabio', season: '1', episode: '15', premiere: 'Prima TV' })
   expect(skyIt({ t: 'TG24 Buongiorno (Diretta)', sy: 'Le notizie' }).title).toBe('TG24 Buongiorno')
   const g = skyIt({ t: "L'investigatore Wolfe", sy: 'S1 Ep10 Dipendenze - Julie', seasonnumber: 1, episodenumber: 8 })
-  expect([g.season, g.episode, g.description]).toEqual([1, 8, 'Dipendenze - Julie'])   // the fields win over the text
+  expect([g.season, g.episode, g.sub_title, g.description]).toEqual([1, 8, 'Dipendenze', 'Julie'])   // the fields win over the text
   expect(skyIt({ t: 'Per un pugno di Giada', sy: 'Ep. 4 - Una squadra' })).toMatchObject({ season: null, episode: '4', description: 'Una squadra' })
   expect(skyIt({ t: 'Gara', sy: 'Diretta', seasonnumber: 2026, episodenumber: 46 })).toMatchObject({ season: null, episode: 46 })
   expect([skyIt({ t: 'The painter', eg: 3 }).category, skyIt({ t: 'Tg', eg: 5 }).category]).toEqual(['Film', undefined])

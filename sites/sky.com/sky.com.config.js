@@ -93,6 +93,7 @@ module.exports = {
         programs.push({
           title: live ? partita(event.t.replace(/\s*\(live\)$/i, '')) : it ? it.title : event.t,
           keywords: live ? ['live'] : [],
+          sub_title: it ? it.sub_title : undefined,
           description: it ? it.description : event.sy,
           season: it ? it.season : event.seasonnumber,
           episode: it ? it.episode : event.episodenumber,
