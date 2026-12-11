@@ -1,7 +1,7 @@
 // Italian guides (Sky, Mediaset, Rai, SuperGuidaTV) write accents as apostrophes ("e'", "citta'",
 // "piu'", "papa'", "Cafe'") and some repeat the title as description. A final vowel + ' becomes accented, except
 // short cut words ("po'", "Ma'", "da'", "ne'", "sta'") and words inside 'single quotes' (there ' closes the quote).
-const { genereSky, categoria } = require('./generi')
+const { genereSky, categoria, showSky } = require('./generi')
 const { primaTv, stagionePuntata, numeri, annoInCoda } = require('./pulizia')
 
 const PAROLE = {
@@ -112,6 +112,7 @@ function skyIt(e) {
 function skyCategory(e, episode) {
   if (e.eg === 3 && !episode) return categoria('Film', genereSky(e.esg))
   if (episode && (e.eg === 3 || (e.eg === 1 && (e.esg === 1 || e.esg === 5)))) return 'Serie TV'
+  if (showSky(e.eg, e.esg)) return 'Show'
 }
 
 // titles written ALL IN CAPITALS ("THE BIG BANG THEORY") -> "The Big Bang Theory"; words with digits ("TG2") are kept

@@ -5,7 +5,7 @@ const timezone = require('dayjs/plugin/timezone')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
 const { fixCaps, replica } = require('../../scripts/core/italiano')
 const { primaTv, trattini, numeri } = require('../../scripts/core/pulizia')
-const { genere, categoria } = require('../../scripts/core/generi')
+const { genere, categoria, show } = require('../../scripts/core/generi')
 const { skyFilm } = require('../../scripts/core/skyguide')   // films RaiPlay does not mark
 
 dayjs.extend(utc)
@@ -53,7 +53,7 @@ module.exports = {
         season: parseSeason(item),
         episode,
         sub_title: item['episode_title'] || null,
-        category: sport ? sport.category : isFilm(item) ? filmCategory(item) : isSeries(item) ? seriesCategory(item) : unmarked(item) ? await skyFilm(channel && channel.xmltv_id, start, name) : undefined,
+        category: sport ? sport.category : isFilm(item) ? filmCategory(item) : isSeries(item) ? seriesCategory(item) : show(item.dfp && item.dfp.escaped_genre_name) ? 'Show' : unmarked(item) ? await skyFilm(channel && channel.xmltv_id, start, name) : undefined,
         date: !sport && (isFilm(item) || isSeries(item)) ? await pageYear(item) : undefined,
         keywords: sport && !previouslyShown ? ['live'] : undefined,
         url: parseURL(item),

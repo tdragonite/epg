@@ -6,7 +6,7 @@ dayjs.extend(utc)
 
 const { fixCaps } = require('../../scripts/core/italiano')
 const { primaTv, trattini, stagionePuntata, numeri, annoInCoda } = require('../../scripts/core/pulizia')
-const { genere, categoria } = require('../../scripts/core/generi')
+const { genere, categoria, show } = require('../../scripts/core/generi')
 const { skySeries } = require('../../scripts/core/skyguide')
 
 // films: the type of the programme card ("movie", 3 in 4) or a synopsis starting "[Azione] - ..." (all); the
@@ -89,7 +89,7 @@ module.exports = {
         title: fixCaps(trattini(title)),
         premiere: prima ? 'Prima TV' : undefined,
         category: comp ? ['Sport/Calcio', comp] : film ? categoria('Film', genere(c.genere || l.genere || (g && g[1])))
-          : serie ? categoria('Serie TV', genere(l.genere)) : undefined,
+          : serie ? categoria('Serie TV', genere(l.genere)) : show(l.genere) ? 'Show' : undefined,
         date: (film || serie) && year ? dayjs.utc(`${year}-01-01`) : undefined,   // year of production
         keywords: comp ? ['live'] : undefined,
         description: description || null,

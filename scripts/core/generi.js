@@ -27,4 +27,12 @@ const genereSky = codice => SKY[codice] || null
 // <category>: "Film" or "Serie TV", with the genre as a second one when there is one
 const categoria = (tipo, g) => (g ? [tipo, g] : tipo)
 
-module.exports = { GENERI, genere, genereSky, categoria }
+// "Show": variety, quiz, reality and talent shows, from the genre the source writes (Rai "varieta", "giochiquiz";
+// Mediaset "Varietà", "Reality show", "Talent show") or from the Sky codes of its own channels (1/3 MasterChef, 4
+// Ristoranti, Che tempo che fa...; 1/19 quiz). Left out on purpose (checked on 11-12-2026): talk shows (no clean field
+// for most of them: La7 ones are "news" at Sky), Sky 1/11 (crime documentaries in it too), Rai "Intrattenimento" (mixed)
+const SHOW = new Set(['varieta', 'giochiquiz', 'realityshow', 'talentshow'])
+const show = nome => SHOW.has(chiave(String(nome || '')))
+const showSky = (eg, esg) => eg === 1 && (esg === 3 || esg === 19)
+
+module.exports = { GENERI, genere, genereSky, categoria, show, showSky }

@@ -65,5 +65,5 @@ it('cleans sky.com events of Italian channels', () => {
   expect([skyIt({ t: 'The painter', eg: 3 }).category, skyIt({ t: 'Tg', eg: 5 }).category]).toEqual(['Film', undefined])
   // series: "Fiction" (1/1) or a film with an episode number; a special of a series (no episode) is not one
   expect([{ eg: 1, esg: 1, episodenumber: 3 }, { eg: 3, esg: 10, episodenumber: 2 }, { eg: 1, esg: 1 }, { eg: 1, esg: 3, episodenumber: 5 }]
-    .map(e => skyIt({ t: 'X', ...e }).category)).toEqual(['Serie TV', 'Serie TV', undefined, undefined])
+    .map(e => skyIt({ t: 'X', ...e }).category)).toEqual(['Serie TV', 'Serie TV', undefined, 'Show'])   // 1/3: a show, not a series
 })
