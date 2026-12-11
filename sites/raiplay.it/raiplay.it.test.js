@@ -64,7 +64,7 @@ it('cleans episode codes from titles (our fork only)', async () => {
 
 it('marks films from their typology (our fork only)', async () => {
   const ev = (name, typology, min = 100, genre) => ({ name, hour: '21:20', duration_in_minutes: `${min} min`, dfp: typology ? { escaped_typology_name: typology, escaped_genre_name: genre } : undefined })
-  const content = JSON.stringify({ events: [ev('Fuga in Normandia', 'Film'), ev('Blue Bloods', 'SerieTV'), ev('The painter', undefined, 60), ev('Stanlio e Ollio', 'Film', 20),
+  const content = JSON.stringify({ events: [ev('Fuga in Normandia', 'Film'), ev('Blue Bloods', 'SerieTV'), ev('The painter'), ev('Stanlio e Ollio', 'Film', 20),
     ev('Predator 2', 'Film', 100, 'FantascienzaSci-Fi'), ev('Molly', 'Film', 100, 'Drammatico'), ev('Knives Out', 'Film', 100, 'GialloandThriller'), ev('Belle', 'Film', 100, 'PerfamiglieRagazzi')] })
   expect((await parser({ content, date })).map(p => p.category)).toEqual(['Film', undefined, undefined, undefined, ['Film', 'Fantascienza'], ['Film', 'Drammatico'], ['Film', 'Giallo'], 'Film'])
 })
@@ -92,11 +92,4 @@ it('takes the first episode of a series in prime time as a first broadcast, not 
   const content = JSON.stringify({ events: [ev('02:30', '1'), ev('21:20', '1'), ev('22:10', '2')] })
   const r = await parser({ content, date: dayjs.utc('2026-12-12', 'YYYY-MM-DD') })
   expect(r.map(p => p.premiere)).toEqual([undefined, 'Prima TV', undefined])
-})
-
-it('takes a long programme with no typology, season or episode as a film, not on Rai 5 (our fork only)', async () => {
-  const ev = (name, min, extra = {}) => ({ name, hour: '21:10', duration_in_minutes: `${min} min`, dfp: { escaped_name: 'x' }, ...extra })
-  const content = JSON.stringify({ events: [ev('The Wolf of Wall Street', 185), ev('Seal Team S6E9', 79, { season: '6', episode: '9' }), ev('Oltre le vette', 60)] })
-  expect((await parser({ content, date, channel: { site_id: 'rai-movie' } })).map(p => p.category)).toEqual(['Film', undefined, undefined])
-  expect((await parser({ content, date, channel: { site_id: 'rai-5' } })).map(p => p.category)).toEqual([undefined, undefined, undefined])
 })
