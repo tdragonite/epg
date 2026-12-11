@@ -41,7 +41,7 @@ module.exports = {
   days: 2,
   request: {
     headers: { 'x-m-platform': 'WEB', 'x-m-property': 'MPLAY' },
-    cache: { ttl: 60 * 60 * 1000 }
+    cache: { ttl: 60 * 60 * 1000, vary: false }   // Vary would change the cache key after the first answer: two downloads
   },
   url({ date }) {
     const start = dayjs.utc(date).startOf('d')

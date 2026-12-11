@@ -109,7 +109,7 @@ it('can generate territory headers from the site ID', () => {
     'X-SkyOTT-Provider': 'SKY',
     'X-SkyOTT-Territory': 'GB'
   })
-  expect(request.cache.vary).toEqual(['X-SkyOTT-Territory'])
+  expect(request.cache.vary).toBe(false)   // our fork: the address already differs by territory
 })
 
 it('can parse response', async () => {

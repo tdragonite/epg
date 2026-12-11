@@ -11,7 +11,9 @@ module.exports = {
   days: 2,
   // our fork only: one request per day for every channel grabbed (the API takes a list), shared through the cache;
   // shortcut: pageSize 999 holds ~40 channels of a day, split the list if many more are grabbed
-  request: { cache: { ttl: 60 * 60 * 1000 } },
+  // vary: false, our fork only: with the Vary header of the answer the cache key changes after the first answer and every
+  // address was downloaded twice; the address says everything here
+  request: { cache: { ttl: 60 * 60 * 1000, vary: false } },
   url: function ({ date, channel, config }) {
     const [env, id] = channel.site_id.split('#')
     const ids = ((config && config.channels) || [channel.site_id]).filter(s => s.startsWith(env + '#')).map(s => s.split('#')[1])

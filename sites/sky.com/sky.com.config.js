@@ -37,7 +37,9 @@ module.exports = {
     },
     cache: {
       ttl: 24 * 60 * 60 * 1000, // 1 day
-      vary: ['X-SkyOTT-Territory']
+      // our fork: no Vary (the cache key changed after the first answer: every day downloaded twice); the address
+      // already differs by territory (its channel ids)
+      vary: false
     }
   },
   url({ date, channel, config }) {
@@ -56,6 +58,8 @@ module.exports = {
     const range = getGrabRange(config)
 
     collectEvents(content, channel, events)
+    // our fork: the answer the grabber got serves the picture search too, no second download of the same day
+    rememberSchedule(channel, date, content)
 
     date = date.startOf('d')
     if (date.isSame(range.lastDate, 'd')) {
@@ -259,6 +263,11 @@ function getGrabRange(config) {
     start: GRAB_START_DATE,
     stop
   }
+}
+
+function rememberSchedule(channel, date, content) {
+  const key = `${parseSiteId(channel.site_id).territory}:${module.exports.url({ channel, date })}`
+  if (!scheduleRequests.has(key)) scheduleRequests.set(key, Promise.resolve(content))
 }
 
 function getSchedule(channel, date) {

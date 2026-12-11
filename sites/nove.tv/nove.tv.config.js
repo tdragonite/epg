@@ -13,7 +13,7 @@ module.exports = {
   site: 'nove.tv',
   days: 3,
   request: {
-    cache: { ttl: 60 * 60 * 1000 }, // the same response serves every day of a grab: download it once
+    cache: { ttl: 60 * 60 * 1000, vary: false }, // the same response serves every day of a grab: download it once
     headers: { 'User-Agent': 'Mozilla/5.0' } // the API answers 403 to the default user agent
   },
   url: 'https://public.aurora.enhanced.live/site/page/guida-tv/?include=default&filter[environment]=nove&v=2',
