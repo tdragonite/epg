@@ -16,7 +16,7 @@ module.exports = {
       'DD-MM-YYYY'
     )}.json`
   },
-  async parser({ content, date }) {
+  async parser({ content, date, channel }) {
     const programs = []
     const data = JSON.parse(content)
     if (!data.events) return programs
@@ -47,7 +47,7 @@ module.exports = {
         season: parseSeason(item),
         episode,
         sub_title: item['episode_title'] || null,
-        category: sport ? sport.category : isFilm(item) ? filmCategory(item) : undefined,
+        category: sport ? sport.category : isFilm(item, channel) ? filmCategory(item) : undefined,
         keywords: sport && !previouslyShown ? ['live'] : undefined,
         url: parseURL(item),
         start,
@@ -61,9 +61,13 @@ module.exports = {
 }
 
 // the typology of the programme ("Film", "SerieTV", "ProgrammiTv"...) is in the dfp field, the same as on the programme
-// page; about 6 films in 10 have one. Short films (under an hour) are not marked (our fork only)
-function isFilm(item) {
-  return parseInt(item.duration_in_minutes) >= 60 && (item.dfp && item.dfp.escaped_typology_name) === 'Film'
+// page; about 6 films in 10 have one. Short films (under an hour) are not marked. Most of the others have no typology at
+// all: a programme of more than an hour with no typology, season or episode is a film, except on Rai 5, where those are
+// operas and concerts (our fork only)
+function isFilm(item, channel) {
+  const minutes = parseInt(item.duration_in_minutes), typology = item.dfp && item.dfp.escaped_typology_name
+  if (typology) return minutes >= 60 && typology === 'Film'
+  return minutes > 60 && !item.season && !item.episode && !(channel && channel.site_id === 'rai-5')
 }
 
 // the genre of a film, as Sky and Mediaset give it: RaiPlay joins two words ("AzioneAvventura", "FantascienzaSci-Fi",
@@ -71,7 +75,7 @@ function isFilm(item) {
 const GENRES = new Set(['Drammatico', 'Commedia', 'Azione', 'Avventura', 'Fantascienza', 'Fantastico', 'Horror', 'Giallo', 'Thriller',
   'Sentimentale', 'Romantico', 'Animazione', 'Western', 'Biografico', 'Storico', 'Guerra', 'Musicale', 'Documentario', 'Poliziesco'])
 function filmCategory(item) {
-  const genre = (/^\p{Lu}\p{Ll}+?(?=and\p{Lu}|\p{Lu}|-|$)/u.exec(item.dfp.escaped_genre_name || '') || [])[0]
+  const genre = (/^\p{Lu}\p{Ll}+?(?=and\p{Lu}|\p{Lu}|-|$)/u.exec((item.dfp && item.dfp.escaped_genre_name) || '') || [])[0]
   return GENRES.has(genre) ? ['Film', genre] : 'Film'
 }
 
