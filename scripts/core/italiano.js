@@ -84,7 +84,7 @@ function skyIt(e) {
   let titolo = (e.t || '').trim(), trama = (e.sy || '').trim(), prima = false
   if (/\s*-?\s*1\^\s*TV\s*$/i.test(titolo)) { prima = true; titolo = titolo.replace(/\s*-?\s*1\^\s*TV\s*$/i, '') }
   titolo = titolo.replace(/\s*\(diretta\)\s*$/i, '')
-  if (/\.\.\.$/.test(titolo) && trama.startsWith('...')) {
+  if (/\.\.\.$/.test(titolo) && trama.startsWith('...')) {   // "... disordinati di viaggio. S1 Ep15 Torino"
     const m = /^\.\.\.\s*(.*?)(?:\.\s+|\.?$)([\s\S]*)$/.exec(trama)
     titolo = `${titolo.slice(0, -3).trim()} ${m[1].trim()}`
     trama = m[2].trim()
@@ -92,6 +92,12 @@ function skyIt(e) {
   let season = e.seasonnumber || null, episode = e.episodenumber || null
   const se = /^S(\d+)\s*Ep\.?\s*(\d+)\b\s*-?\s*/.exec(trama) || /^Ep\.?\s*()(\d+)\b\s*-?\s*/.exec(trama)   // "Ep2 - ..."
   if (se) { season = season || se[1] || null; episode = episode || se[2]; trama = trama.slice(se[0].length) }
+  // or the cut title ("Bande criminali - Le cronache...") goes on after season, episode and the episode name: "S1 Ep2 La famiglia Gambino - ...oscure: Quando..." or "...Hollywood. Matthew..."; the episode name stays
+  const resto = /\.\.\.$/.test(titolo) && /^(.{0,80}? - )?\.\.\.\s*(.*?)(?::\s+|\.\s+|\.?$)([\s\S]*)$/.exec(trama)
+  if (resto) {
+    titolo = `${titolo.slice(0, -3).trim()} ${resto[2].trim()}`
+    trama = `${resto[1] || ''}${resto[3].trim()}`.trim()
+  }
   const puntata = /^Puntata del \d{1,2}\/\d{1,2}\/\d{2,4}\s*-\s*/i.exec(trama)   // La7, after "S2026 Ep344"
   if (puntata) trama = trama.slice(puntata[0].length)
   if (season && String(season).length > 2) season = null

@@ -61,10 +61,14 @@ it('cleans episode codes from titles', async () => {
     ev('Un posto al sole - Puntata del 10/12/2026 EP7089', { season: '30', episode: '7089' }),
     ev('La Grande Vallata - Tre squaw in pericolo Episodio 62'),
     ev("Ordine e Disordine - E1 - L'energia"),
-    ev('Evolution - Il viaggio di Darwin Puntata')
+    ev('Evolution - Il viaggio di Darwin Puntata'),
+    ev('Green Lovers - st3 - Episodio 7'),
+    ev("Private Eyes: West Coast S1E5 - Episodio 5 Lunghezze d'onda"),
+    ev('Casa Sapiens. Quel che resta del ghiaccio ep.3')
   ] })
   const r = await parser({ content, date })
-  expect(r.map(p => p.title)).toEqual(['Un posto al sole', 'La Grande Vallata - Tre squaw in pericolo', "Ordine e Disordine - L'energia", 'Evolution - Il viaggio di Darwin'])
+  expect(r.map(p => p.title)).toEqual(['Un posto al sole', 'La Grande Vallata - Tre squaw in pericolo', "Ordine e Disordine - L'energia", 'Evolution - Il viaggio di Darwin',
+    'Green Lovers', "Private Eyes: West Coast - Lunghezze d'onda", 'Casa Sapiens. Quel che resta del ghiaccio'])
   expect([r[0].season, r[0].episode]).toEqual(['30', '7089'])
 })
 

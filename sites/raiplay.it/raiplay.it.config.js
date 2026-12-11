@@ -171,7 +171,9 @@ function cleanTitle(title) {
       .trim()
       .replace(/\s*[-–]?\s*Puntata del \d{1,2}\/\d{1,2}\/\d{2,4}/i, '')
       .replace(/\s+(?:S\d+E\d+[ab]?|Ep\d+)\b/, '') // "S14E1a", "70 x 70 - Vol. 2 Ep14 – Rischiatutto"
-      .replace(/\s+(?:EP|Episodio\s)\d+$/i, '') // "Un posto al sole EP7089", "... Episodio 62"
+      .replace(/\s*[-–]\s*st\.?\s?\d+(?=\s*[-–]|$)/i, '') // "Green Lovers - st3 - Episodio 7"
+      .replace(/([-–]\s*)Episodio\s+\d+\s+(?=\S)/i, '$1') // "Private Eyes - Episodio 5 Lunghezze d'onda"
+      .replace(/\s+(?:EP|Episodio\s|ep\.\s?)\d+$/i, '') // "Un posto al sole EP7089", "... Episodio 62", "... ghiaccio ep.3"
       .replace(/\s*[-–]\s*E\d+(?=\s*[-–]|$)/, '') // "Ordine e Disordine - E1 - L'energia"
       .replace(/\s+Puntata$/i, '')
       .replace(/\s*(?:[-–]\s*|\bdel\s+)?\d{1,2}\/\d{1,2}\/\d{2,4}$/i, '')
