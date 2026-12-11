@@ -12,8 +12,8 @@ const NOMI = Object.fromEntries([...GENERI.map(g => [chiave(g), g]), ...Object.e
 
 // Sky film sub-genre codes (esg when eg = 3). Sky does not publish the table: read by comparing the same films with the
 // genre in words given by guidatv.sky.it (3 days, 32 channels); only codes that matched clearly
-const SKY = { 1: 'Drammatico', 2: 'Commedia', 3: 'Sentimentale', 4: 'Azione', 5: 'Fantascienza', 8: 'Fantastico', 9: 'Avventura',
-  12: 'Horror', 13: 'Animazione', 14: 'Thriller', 17: 'Biografico' }
+const SKY = { 1: 'Drammatico', 2: 'Commedia', 3: 'Sentimentale', 4: 'Azione', 5: 'Fantascienza', 7: 'Commedia', 8: 'Fantastico', 9: 'Avventura',
+  10: 'Poliziesco', 12: 'Horror', 13: 'Animazione', 14: 'Thriller', 17: 'Biografico' }
 
 function genere(nome) {
   const s = String(nome || '')
