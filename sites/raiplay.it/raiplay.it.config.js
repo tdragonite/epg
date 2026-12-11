@@ -173,6 +173,7 @@ function cleanTitle(title) {
     title
       .trim()
       .replace(/\s*[-–]?\s*Puntata del \d{1,2}\/\d{1,2}\/\d{2,4}/i, '')
+      .replace(/\s+del \d{1,2}\/\d{1,2}\/\d{2,4}(?=\s*[-–])/i, '') // "Habitat del 12/12/2026 - Val di Fassa"
       .replace(/\s+(?:S\d+E\d+[ab]?|Ep\d+)\b/, '') // "S14E1a", "70 x 70 - Vol. 2 Ep14 – Rischiatutto"
       .replace(/\s*[-–]\s*st\.?\s?\d+(?=\s*[-–]|$)/i, '') // "Green Lovers - st3 - Episodio 7"
       .replace(/([-–]\s*)Episodio\s+\d+\s+(?=\S)/i, '$1') // "Private Eyes - Episodio 5 Lunghezze d'onda"

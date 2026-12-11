@@ -64,11 +64,12 @@ it('cleans episode codes from titles', async () => {
     ev('Evolution - Il viaggio di Darwin Puntata'),
     ev('Green Lovers - st3 - Episodio 7'),
     ev("Private Eyes: West Coast S1E5 - Episodio 5 Lunghezze d'onda"),
-    ev('Casa Sapiens. Quel che resta del ghiaccio ep.3')
+    ev('Casa Sapiens. Quel che resta del ghiaccio ep.3'),
+    ev('Habitat del 12/12/2026 - Val di Fassa')
   ] })
   const r = await parser({ content, date })
   expect(r.map(p => p.title)).toEqual(['Un posto al sole', 'La Grande Vallata - Tre squaw in pericolo', "Ordine e Disordine - L'energia", 'Evolution - Il viaggio di Darwin',
-    'Green Lovers', "Private Eyes: West Coast - Lunghezze d'onda", 'Casa Sapiens. Quel che resta del ghiaccio'])
+    'Green Lovers', "Private Eyes: West Coast - Lunghezze d'onda", 'Casa Sapiens. Quel che resta del ghiaccio', 'Habitat - Val di Fassa'])
   expect([r[0].season, r[0].episode]).toEqual(['30', '7089'])
 })
 
