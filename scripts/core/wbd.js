@@ -1,4 +1,4 @@
-// Our fork only: the picture of a show of the Italian Warner Bros. Discovery channels, for any source that has none
+// the picture of a show of the Italian Warner Bros. Discovery channels, for any source that has none
 // (Sky has no picture for many of their shows). It comes from Aurora, the data service behind the channels' sites
 // (nove.tv, realtime.it, dmax.it...): the "programmi" page of each site lists every show with its cover (the clean key
 // art, no title printed on it), and the sites' image service serves it at the size asked. One request per site per

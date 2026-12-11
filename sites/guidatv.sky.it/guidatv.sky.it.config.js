@@ -9,9 +9,9 @@ dayjs.extend(timezone)
 module.exports = {
   site: 'guidatv.sky.it',
   days: 2,
-  // our fork only: one request per day for every channel grabbed (the API takes a list), shared through the cache;
+  // one request per day for every channel grabbed (the API takes a list), shared through the cache;
   // shortcut: pageSize 999 holds ~40 channels of a day, split the list if many more are grabbed
-  // vary: false, our fork only: with the Vary header of the answer the cache key changes after the first answer and every
+  // vary: false, with the Vary header of the answer the cache key changes after the first answer and every
   // address was downloaded twice; the address says everything here
   request: { cache: { ttl: 60 * 60 * 1000, vary: false } },
   url: function ({ date, channel, config }) {
@@ -27,7 +27,7 @@ module.exports = {
     const id = channel && channel.site_id.split('#')[1]
     const items = (data.events || []).filter(item => !id || !item.channel || String(item.channel.id) === id)
     items.forEach(item => {
-      if (!item.content) return   // our fork only: a broken event is skipped, the others stay
+      if (!item.content) return   // a broken event is skipped, the others stay
       const title = parseTitle(item)
       if (isFiller(item, title)) return
       const start = parseKickoff(item) || parseStart(item)
@@ -44,7 +44,7 @@ module.exports = {
         image: parseImage(item),
         keywords: parseKeywords(item, title),
         video: parseVideo(item),
-        // first broadcast: Sky writes "1^TV" only in the full event title, the primeVision field is always false (our fork only)
+        // first broadcast: Sky writes "1^TV" only in the full event title, the primeVision field is always false
         premiere: /1\^\s*TV/i.test(item.epgEventTitle || '') ? 'Prima TV' : undefined
       })
     })
@@ -72,16 +72,16 @@ module.exports = {
 }
 
 // some shows come only as "Ep.01": the show name is in the event url (/programmi-tv/<type>/<show-name>/...)
-// "Diretta Gol Ucl 09/12/2026" -> "Diretta Gol Champions League" (our fork only)
+// "Diretta Gol Ucl 09/12/2026" -> "Diretta Gol Champions League"
 function parseTitle(item) {
   let title = (item.eventTitle || '')
     .replace(/\s*\d{1,2}\/\d{1,2}\/\d{4}/, '')
     .replace(/\bUcl\b/, 'Champions League')
     .replace('Uel/ Uecl', 'Europa e Conference League')
     .trim()
-  // live matches are "Home - Away"; Sky sometimes writes "Hertha BSC vs. SV Darmstadt 98" (our fork only)
+  // live matches are "Home - Away"; Sky sometimes writes "Hertha BSC vs. SV Darmstadt 98"
   if (item.programHighlights === 'L') title = title.replace(/\s+vs\.?\s+/i, ' - ')
-  // DAZN puts the competition and the year first ("Serie A F 2026 Milan - Fiorentina"): only the match (our fork only)
+  // DAZN puts the competition and the year first ("Serie A F 2026 Milan - Fiorentina"): only the match
   if (item.programHighlights === 'L') title = title.replace(/^.+?\s20\d{2}\s+(?=\S.*\s-\s)/, '')
   const ep = /^Ep\.?\s*(\d+)$/.exec(title)
   const slug = /\/programmi-tv\/[^/]+\/([^/]+)\//.exec(item.content.url || '')
@@ -89,14 +89,14 @@ function parseTitle(item) {
     const name = slug[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
     const norm = t => t.toLowerCase().replace(/[^a-z0-9]/g, '')
     if (ep) title = name // the episode number is already in the episode field
-    // an episode whose title is only the episode name ("Pisa" of 4 Ristoranti): put the show name first (our fork only)
+    // an episode whose title is only the episode name ("Pisa" of 4 Ristoranti): put the show name first
     else if (title && /\/stagione-\d+\/episodio-\d+\//.test(item.content.url) && !norm(title).includes(norm(name))) title = `${name} · ${title}`
   }
 
   return title
 }
 
-// live "programmes" that are not events (only a date -> empty title, "Ep. N" with no name, "no event"): dropped (our fork only)
+// live "programmes" that are not events (only a date -> empty title, "Ep. N" with no name, "no event"): dropped
 function isFiller(item, title) {
   return (
     item.programHighlights === 'L' && (title === '' || /^(Ep\.?\s*\d+.*|.*nessun evento.*)$/i.test(title))
@@ -104,7 +104,7 @@ function isFiller(item, title) {
 }
 
 // Sky writes the kick-off in the text ("Calcio d'inizio ore 21:00", basketball "Dalle ore 19:00"):
-// for live events the programme starts then, not when the channel slot opens (our fork only)
+// for live events the programme starts then, not when the channel slot opens
 function parseKickoff(item) {
   if (item.programHighlights !== 'L' || !item.starttime) return null
   const m = /(?:ore|Dalle) (\d{1,2})[:.](\d{2})/.exec(item.eventSynopsis || '')
@@ -117,7 +117,7 @@ function parseKickoff(item) {
   return !kickoff.isBefore(start) && kickoff.isBefore(end) && !kickoff.isAfter(start.add(6, 'h')) ? kickoff : null
 }
 
-// the reserved slots Sky Sport 251-259 last 4-5 hours: a match ends 2h15 after the kick-off (our fork only)
+// the reserved slots Sky Sport 251-259 last 4-5 hours: a match ends 2h15 after the kick-off
 function parseSlotStop(item, start) {
   const stop = parseStop(item)
   const n = item.channel && item.channel.number
@@ -127,7 +127,7 @@ function parseSlotStop(item, start) {
   return cap.isBefore(stop) ? cap : stop
 }
 
-// live matches ("Home - Away"): the competition as a second category (our fork only). Sky writes it in the
+// live matches ("Home - Away"): the competition as a second category. Sky writes it in the
 // synopsis ("Cod. 423740 - UEFA Europa League - 6a giornata") or in the url ("/sport/serie-c/...")
 function parseCompetition(item, title) {
   if (item.programHighlights !== 'L' || !title.includes(' - ')) return null
@@ -179,7 +179,7 @@ function parseEpisode(item) {
 }
 
 // Sky marks live events with programHighlights = 'L'; its football studio shows get the same flag and the same
-// fields as the matches, so they are told apart by name (our fork only)
+// fields as the matches, so they are told apart by name
 const STUDIO = /^(Anteprima )?Sky (Calcio|Saturday Night|Sunday Football)\b/i
 function parseKeywords(item, title) {
   return item.programHighlights === 'L' && !STUDIO.test(title) ? ['live'] : []

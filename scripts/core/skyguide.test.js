@@ -16,7 +16,7 @@ axios.get.mockImplementation(url => Promise.resolve({ data: { schedule: url.incl
     { t: 'Tg5', st: at('2026-12-11T18:00:00Z'), eg: 5, esg: 0, episodenumber: 1 }] }, { sid: 5437, events: [
     { t: 'Terra Amara', st: at('2026-12-11T15:00:00Z'), eg: 1, esg: 5, episodenumber: 80 }] }] : [] } }))
 
-it('says film only with the same channel, about the same time and the same title (our fork only)', async () => {
+it('says film only with the same channel, about the same time and the same title', async () => {
   const ask = (id, t, title) => skyFilm(id, dayjs.utc(t), title)
   expect(await ask('Rai4.it@SD', '2026-12-11T20:20:00Z', 'The Painter')).toEqual(['Film', 'Thriller'])   // 5 minutes off
   expect(await ask('Rai4.it@SD', '2026-12-11T22:00:00Z', 'La Stranezza')).toBe(undefined)            // another film there
@@ -25,7 +25,7 @@ it('says film only with the same channel, about the same time and the same title
   expect(await ask('Rai4.it@SD', '2026-12-11T23:25:00Z', 'The painter')).toEqual(['Film', 'Thriller']) // 00:25 in Rome: next file
 })
 
-it('says series, soaps too, on the Mediaset channels; one request per Italian day and source (our fork only)', async () => {
+it('says series, soaps too, on the Mediaset channels; one request per Italian day and source', async () => {
   axios.get.mockClear()
   const ask = (id, t, title) => skySeries(id, dayjs.utc(t), title)
   expect(await Promise.all([ask('Italia1.it@SD', '2026-12-11T13:05:00Z', 'Chicago Fire'), ask('La5.it@SD', '2026-12-11T15:00:00Z', 'Terra amara'),

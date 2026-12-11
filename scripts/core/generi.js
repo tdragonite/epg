@@ -1,4 +1,4 @@
-// Our fork only: one list of genres for every source, so a film or a series reads the same whatever guide it comes
+// one list of genres for every source, so a film or a series reads the same whatever guide it comes
 // from. Each source passes its own name (RaiPlay "AzioneAvventura", "GialloandCrime"; Mediaset "Crime", "Sit-Com",
 // "Fantastico/Favolistico"; the RaiPlay programme page "Azione & Avventura") or its code (Sky): out comes one of GENERI,
 // or null (a genre that is not one: "PerfamiglieRagazzi", "Religione"). The first word that is a genre wins.

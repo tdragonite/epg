@@ -10,8 +10,8 @@ dayjs.extend(utc)
 
 doFetch.setCheckResult(false).setDebugger(debug)
 
-const { skyIt } = require('../../scripts/core/italiano')   // our fork only: Italian channels
-const wbd = require('../../scripts/core/wbd')   // our fork only: pictures Sky lacks, Warner Bros. Discovery channels
+const { skyIt } = require('../../scripts/core/italiano')   // Italian channels
+const wbd = require('../../scripts/core/wbd')   // pictures Sky lacks, Warner Bros. Discovery channels
 const ATLANTIS_API_ENDPOINT = 'https://atlantis.epgsky.com/as'
 const CHANNELS_FILE = path.join(__dirname, 'sky.com.channels.xml')
 const HAWK_API_ENDPOINT = 'https://awk.epgsky.com/hawk/linear'
@@ -37,7 +37,7 @@ module.exports = {
     },
     cache: {
       ttl: 24 * 60 * 60 * 1000, // 1 day
-      // our fork: no Vary (the cache key changed after the first answer: every day downloaded twice); the address
+      // no Vary (the cache key changed after the first answer: every day downloaded twice); the address
       // already differs by territory (its channel ids)
       vary: false
     }
@@ -58,7 +58,7 @@ module.exports = {
     const range = getGrabRange(config)
 
     collectEvents(content, channel, events)
-    // our fork: the answer the grabber got serves the picture search too, no second download of the same day
+    // the answer the grabber got serves the picture search too, no second download of the same day
     rememberSchedule(channel, date, content)
 
     date = date.startOf('d')
@@ -84,10 +84,10 @@ module.exports = {
         const image = event.programmeuuid ? skyImage(event.programmeuuid, channel) : null
 
         // live matches are marked "(live)" in the title (e.g. Prime Video Sportsbar): flag them, clean the title and
-        // end them 2h15 after the start, like the Sky Sport slots (our fork only)
+        // end them 2h15 after the start, like the Sky Sport slots
         const live = /\s*\(live\)$/i.test(event.t || '')
         const end = live && start.add(8100, 's').isBefore(stop) ? start.add(8100, 's') : stop
-        // Italian channels: first broadcasts, cut titles, season/episode from the synopsis (our fork only)
+        // Italian channels: first broadcasts, cut titles, season/episode from the synopsis
         const it = !live && channel.site_id.startsWith('IT#') ? skyIt(event) : null
         programs.push({
           title: live ? event.t.replace(/\s*\(live\)$/i, '').replace(/ v /, ' - ') : it ? it.title : event.t,
@@ -279,7 +279,7 @@ function getSchedule(channel, date) {
     const request = axios
       .get(url, {
         headers: module.exports.request.headers({ channel }),
-        timeout: 30000   // our fork only: a stuck request must not hold the whole grab
+        timeout: 30000   // a stuck request must not hold the whole grab
       })
       .then(response => response.data)
       .catch(error => {
@@ -299,7 +299,7 @@ function getScheduleBatch(siteId, config) {
   return scheduleBatches.get(siteId)
 }
 
-// batches of the channels being grabbed (our fork: before, of every channel of the site's list, so a few
+// batches of the channels being grabbed (before, of every channel of the site's list, so a few
 // channels were spread over many requests full of channels nobody asked for)
 function loadScheduleBatches(grabbed) {
   const channelsXml = fs.readFileSync(CHANNELS_FILE, 'utf8')
@@ -330,13 +330,13 @@ function loadScheduleBatches(grabbed) {
   return batches
 }
 
-// the picture of a programme; Italian channels: the picture server answers 404 without these parameters (our fork only)
+// the picture of a programme; Italian channels: the picture server answers 404 without these parameters
 function skyImage(uuid, channel) {
   const base = `https://images.metadata.sky.com/pd-image/${uuid}/16-9/640`
   return channel.site_id.startsWith('IT#') ? `${base}?territory=IT&proposition=SKYQ&language=ita` : base
 }
 
-// Our fork only (Italian channels): Sky gives a picture code for every programme, but for many (most often Discovery
+// Italian channels: Sky gives a picture code for every programme, but for many (most often Discovery
 // shows) there is no picture behind it, sometimes for 10 episodes out of 11. Keep only pictures that exist; otherwise
 // the picture of another broadcast with the same title on the same channel, any day of the grab (not the series code:
 // Sky gives two series codes to the same show, the picture can be under either); otherwise, on the Warner Bros. Discovery

@@ -2,7 +2,7 @@ import { Logger, Timer, Collection, Template } from '@freearhey/core'
 import epgGrabber, { EPGGrabber, EPGGrabberMock } from 'epg-grabber'
 import { CurlBody } from 'curl-generator/dist/bodies/body'
 import { Channel, Guide, Program } from '../../models'
-import { italiano, anteprime } from '../../core/italiano'   // our fork only: accents and descriptions of Italian guides
+import { italiano, anteprime } from '../../core/italiano'   // accents and descriptions of Italian guides
 import { SocksProxyAgent } from 'socks-proxy-agent'
 import defaultConfig from '../../default.config'
 import pLimit from 'p-limit'
@@ -223,7 +223,7 @@ async function main() {
     if (!channel.site || !channel.site_id || !channel.name) continue
 
     const config = merge({}, defaultConfig, await loadJs(channel.getConfigPath()))
-    // our fork only: the site ids grabbed from the same site, so a site can ask for many channels in one request
+    // the site ids grabbed from the same site, so a site can ask for many channels in one request
     config.channels = channelsFromXML.all().filter((c: Channel) => c.site === channel.site).map((c: Channel) => c.site_id)
 
     if (!channel.xmltv_id) channel.xmltv_id = channel.site_id
@@ -259,7 +259,7 @@ async function main() {
     limit(async () => {
       const { channel, config, date } = queueItem
 
-      if (!channel.logo && config.logo) channel.logo = await grabber.loadLogo(channel, date)   // our fork only: no iptv-org database, so no logo from there
+      if (!channel.logo && config.logo) channel.logo = await grabber.loadLogo(channel, date)   // no iptv-org database, so no logo from there
 
       channels.add(channel)
 
@@ -280,7 +280,7 @@ async function main() {
         }
       )
 
-      const _programs = new Collection<Program>(   // our fork only: Italian accents, then short previews joined to the show
+      const _programs = new Collection<Program>(   // Italian accents, then short previews joined to the show
         anteprime(channelPrograms.map(program => italiano(program.toObject()))).map(object => new Program(object))
       )
 

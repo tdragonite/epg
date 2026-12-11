@@ -1,4 +1,4 @@
-// Our fork only: Italian guides (Sky, Mediaset, Rai, SuperGuidaTV) write accents as apostrophes ("e'", "citta'",
+// Italian guides (Sky, Mediaset, Rai, SuperGuidaTV) write accents as apostrophes ("e'", "citta'",
 // "piu'", "papa'", "Cafe'") and some repeat the title as description. A final vowel + ' becomes accented, except
 // short cut words ("po'", "Ma'", "da'", "ne'", "sta'") and words inside 'single quotes' (there ' closes the quote).
 const { genereSky, categoria } = require('./generi')
@@ -65,7 +65,7 @@ function anteprime(programmi) {
 
 // "Puntata del 06/12/2026" on a show aired on 12/12 = a repeat: the date (XMLTV <previously-shown start="20261206"/>)
 // tells which episode it is. The same day or the night after (Porta a Porta at 00:00 with yesterday's date) is not
-// a repeat (our fork only)
+// a repeat
 const DATA = /(\d{1,2})\/(\d{1,2})\/(\d{2,4})/
 function replica(testo, inizio) {
   const m = DATA.exec(testo || '')
@@ -74,7 +74,7 @@ function replica(testo, inizio) {
   return inizio - giorno > 1.5 * 86400000 ? { start: `${a}${m[2].padStart(2, '0')}${m[1].padStart(2, '0')}` } : null
 }
 
-// sky.com, Italian channels (our fork only): "1^TV" at the end of the title = first broadcast; " (Diretta)" dropped;
+// sky.com, Italian channels: "1^TV" at the end of the title = first broadcast; " (Diretta)" dropped;
 // a long title cut with "..." goes on at the start of the synopsis ("Italia per due: Consigli..." + "... disordinati di
 // viaggio. S1 Ep15 ...") and is sewn back; season/episode missing in the fields are read from the start of the synopsis
 // ("S9 Ep12 ...", "Ep. 4 - ..."), which is then dropped there. A year is not a season. Genre code 3 = film, unless it has an episode number (a series filed as film).

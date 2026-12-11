@@ -1,4 +1,4 @@
-// Our fork only: rewrites sites/<site>/<site>.channels.xml from the site's own channels() list.
+// rewrites sites/<site>/<site>.channels.xml from the site's own channels() list.
 // Use: npm run canali -- sky.com
 const fs = require('fs')
 const path = require('path')

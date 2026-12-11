@@ -10,7 +10,7 @@ module.exports = {
   site: 'superguidatv.it',
   days: 3,
   url({ channel, date }) {
-    // the site says ieri/oggi/domani in Italian time: between midnight and 1-2 am the UTC day is still the previous one (our fork only)
+    // the site says ieri/oggi/domani in Italian time: between midnight and 1-2 am the UTC day is still the previous one
     const today = dayjs.utc(dayjs().tz('Europe/Rome').format('YYYY-MM-DD'))
     let diff = dayjs.utc(date.format('YYYY-MM-DD')).diff(today, 'd') // the grabber passes the current time, not midnight
     let day = {
@@ -104,14 +104,14 @@ function parseStart($item, date) {
   return dayjs.tz(`${date.format('YYYY-MM-DD')} ${hours}`, 'YYYY-MM-DD HH:mm', 'Europe/Rome').utc()
 }
 
-// "(St. 17 - Ep. 13)" -> season 17, episode 13; a year as season ("St. 2026" of the news) is not a season (our fork only)
+// "(St. 17 - Ep. 13)" -> season 17, episode 13; a year as season ("St. 2026" of the news) is not a season
 function parseSeasonEpisode($item) {
   const m = /\((?:St\.|Stagione)\s*(\d+)\s*-\s*Ep\.\s*(\d+)\)/i.exec($item('p').eq(1).text())
   if (!m || m[1].length > 2) return {}
   return { season: m[1], episode: m[2] }
 }
 
-// "Piazzapulita (St. 17 - Ep. 13)" -> "Piazzapulita" (our fork only)
+// "Piazzapulita (St. 17 - Ep. 13)" -> "Piazzapulita"
 function parseTitle($item) {
   return $item('p').eq(1).text().replace(/\s*\((St\.|Stagione)[^)]*\)/i, '').trim()
 }

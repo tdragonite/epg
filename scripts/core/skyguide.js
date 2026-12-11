@@ -1,4 +1,4 @@
-// Our fork only: "is this a film? a series?" asked to the Sky guide, for a source that does not say it: RaiPlay leaves
+// "is this a film? a series?" asked to the Sky guide, for a source that does not say it: RaiPlay leaves
 // about 4 films in 10 with no typology (the ones out of its catalogue), the Mediaset feed many series (no typology, no
 // card). The Sky guide of the same channel files them (genre codes, read by skyCategory). Asked only for a programme
 // that needs it: no request at all if none does. One request per day and per source (Sky takes up to ~12 channels at a

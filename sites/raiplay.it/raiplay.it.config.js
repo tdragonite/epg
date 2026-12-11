@@ -5,7 +5,7 @@ const timezone = require('dayjs/plugin/timezone')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
 const { fixCaps, replica } = require('../../scripts/core/italiano')
 const { genere, categoria } = require('../../scripts/core/generi')
-const { skyFilm } = require('../../scripts/core/skyguide')   // our fork only: films RaiPlay does not mark
+const { skyFilm } = require('../../scripts/core/skyguide')   // films RaiPlay does not mark
 
 dayjs.extend(utc)
 dayjs.extend(customParseFormat)
@@ -33,7 +33,7 @@ module.exports = {
       // start of the description: then the programme name is used
       const cut = item.name.length === 40 && (item.description || '').startsWith(item.name) && item.program && item.program.name
       const name = cut ? item.program.name : item.name
-      // "Prima Visione RAI" (only Rai 5 writes it, at the end of the title or in the description) (our fork only)
+      // "Prima Visione RAI" (only Rai 5 writes it, at the end of the title or in the description)
       const premiere = /Prima Visione/i.test(name + ' ' + (item.description || ''))
       const sport = parseSport(item)
       const previouslyShown = replica(name, start.valueOf())   // the date leaves the title: on a repeat it stays here
@@ -65,19 +65,19 @@ module.exports = {
 }
 
 // the typology of the programme ("Film", "SerieTV", "ProgrammiTv"...) is in the dfp field, the same as on the programme
-// page; about 6 films in 10 have one. Short films (under an hour) are not marked (our fork only)
+// page; about 6 films in 10 have one. Short films (under an hour) are not marked
 function isFilm(item) {
   return parseInt(item.duration_in_minutes) >= 60 && (item.dfp && item.dfp.escaped_typology_name) === 'Film'
 }
 
 // the genre of a film or a series: the dfp field ("AzioneAvventura", "GialloandCrime"), read by the common list of
-// scripts/core/generi.js (our fork only)
+// scripts/core/generi.js
 const genreOf = item => genere(item.dfp && item.dfp.escaped_genre_name)
 const filmCategory = item => categoria('Film', genreOf(item))
 
 // the year of a film or a series: the year field of its programme page (/programmi/....json), the only place RaiPlay
 // gives it. One request per page, remembered for the whole run and shared by films and series; none without a page
-// (our fork only)
+//
 const years = new Map()   // page -> Promise of 'YYYY-01-01' or undefined
 function pageYear(item) {
   const page = item.program && item.program.path_id
@@ -91,7 +91,7 @@ function pageYear(item) {
 }
 
 // series: typology "SerieTV" or "Fiction" (soaps too); the series bought from abroad often have no typology at all
-// (Rai 4: "F.B.I. S8E1 - Sovversione") but have season and episode in the name (our fork only)
+// (Rai 4: "F.B.I. S8E1 - Sovversione") but have season and episode in the name
 const SXE = /\bS\d+E\d+/i
 function isSeries(item) {
   const typology = item.dfp && item.dfp.escaped_typology_name
@@ -107,7 +107,7 @@ function unmarked(item) {
 
 // sports events: RaiPlay typology "Sport", not the TG Sport (genre "Sportivo") nor a draw. "Calcio: Mondiali U17 2026 -
 // Semifinale: Italia - Francia" -> title "Italia - Francia", categories "Sport/Calcio" and the competition from the
-// programme ("Mondiali Under 17"); live unless it is a repeat (our fork only)
+// programme ("Mondiali Under 17"); live unless it is a repeat
 function parseSport(item) {
   const dfp = item.dfp || {}
   if (dfp.escaped_typology_name !== 'Sport' || dfp.escaped_genre_name === 'Sportivo' || /sorteggio/i.test(item.name)) return null
@@ -155,7 +155,7 @@ function parseEpisode(item) {
 
 // Rai 5 starts some descriptions with the title, "Prima Visione RAI" and the genre in capitals ("... Puntata 58 Prima
 // Visione RAI - RUBRICA - In questa puntata..."): only the text after them stays. A description equal to the full name
-// (title, S1E1 and episode name) is not a description (our fork only)
+// (title, S1E1 and episode name) is not a description
 function cleanDescription(item) {
   const text = (item.description || '').trim()
   if (!text || text === item.name.trim()) return null
@@ -163,7 +163,7 @@ function cleanDescription(item) {
 }
 
 // "Porta a Porta - Puntata del 09/12/2026", "Una piccola formalità - S1E3 - Scegli il tuo gusto", "Passaggi del 11/12/2026":
-// keep only the name (season and episode stay in their own fields) (our fork only)
+// keep only the name (season and episode stay in their own fields)
 function cleanTitle(title) {
   return fixCaps(
     title

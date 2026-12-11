@@ -109,7 +109,7 @@ it('can generate territory headers from the site ID', () => {
     'X-SkyOTT-Provider': 'SKY',
     'X-SkyOTT-Territory': 'GB'
   })
-  expect(request.cache.vary).toBe(false)   // our fork: the address already differs by territory
+  expect(request.cache.vary).toBe(false)   // the address already differs by territory
 })
 
 it('can parse response', async () => {
@@ -431,7 +431,7 @@ it('keeps only pictures that exist; otherwise the same title on the same channel
   expect(r[1].icon).toBe(good)
 })
 
-it('checks the pictures only inside the SKY_IMAGES windows, when given (our fork only)', async () => {
+it('checks the pictures only inside the SKY_IMAGES windows, when given', async () => {
   const st = dayjs.utc('2026-06-08T18:00:00Z').unix()
   const data = { schedule: [{ sid: '227', events: [
     { eid: 'a', st, d: 3600, t: 'Uno', sy: 'Trama.', programmeuuid: 'u1' },

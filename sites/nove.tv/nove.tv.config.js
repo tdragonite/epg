@@ -8,7 +8,7 @@ dayjs.extend(timezone)
 const parseTime = value => dayjs.tz(String(value).slice(0, 19), 'Europe/Rome')
 
 // Nove's own TV guide (the one behind nove.tv/guida-tv): one response holds 7 days, with season, episode
-// and "1^TV" on first broadcasts. Each grabbed day keeps only the programmes starting that (UTC) day. (our fork only)
+// and "1^TV" on first broadcasts. Each grabbed day keeps only the programmes starting that (UTC) day.
 module.exports = {
   site: 'nove.tv',
   days: 3,
