@@ -1,7 +1,7 @@
 {
   "name": "epg",
   "scripts": {
-    "grab": "node -r @swc-node/register scripts/commands/epg/grab.ts",
+    "grab": "node scripts/commands/epg/grab.js",
     "lint": "npx eslint \"{scripts,tests,sites}/**/*.{ts,mts,js}\"",
     "test": "cross-env TZ=Pacific/Nauru npx jest --runInBand",
     "prepare": "husky || true",
@@ -27,8 +27,6 @@
     "@freearhey/core": "^0.16.1",
     "@freearhey/storage-js": "^0.2.0",
     "@ntlab/sfetch": "^1.5.0",
-    "@swc-node/register": "^1.12.1",
-    "@swc/core": "^1.16.30",
     "axios": "^1.22.0",
     "commander": "^12.1.0",
     "curl-generator": "^0.5.0",
@@ -50,6 +48,8 @@
   "devDependencies": {
     "@eslint/js": "^9.18.0",
     "@stylistic/eslint-plugin": "^5.10.0",
+    "@swc-node/register": "^1.12.1",
+    "@swc/core": "^1.16.30",
     "@swc/jest": "^0.2.36",
     "@types/fs-extra": "^11.0.4",
     "@types/jest": "^29.5.12",
