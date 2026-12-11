@@ -6,8 +6,8 @@ const utc = require('dayjs/plugin/utc')
 
 dayjs.extend(utc)
 
-const { fixCaps } = require('../../scripts/core/italiano')
-const { primaTv, trattini, stagionePuntata, nomePuntata, numeri, annoInCoda } = require('../../scripts/core/pulizia')
+const { pulisciTitolo } = require('../../scripts/core/italiano')
+const { primaTv, stagionePuntata, nomePuntata, numeri, annoInCoda, sport } = require('../../scripts/core/pulizia')
 const { genere, categoria, show } = require('../../scripts/core/generi')
 const { skySeries } = require('../../scripts/core/skyguide')
 
@@ -89,10 +89,10 @@ module.exports = {
       const [title, prima] = primaTv(l.title.replace(/\s*\(it\d\)$/i, ''))   // "Beautiful - PrimaTv"
       const nome = se[1] && !comp ? nomePuntata(se[2], title) : null   // "S4 Ep9 La morte ci separa": the episode name
       return {
-        title: fixCaps(trattini(title)),
+        title: pulisciTitolo(title),
         sub_title: nome || undefined,
         premiere: prima ? 'Prima TV' : undefined,
-        category: comp ? ['Sport/Calcio', comp] : film ? categoria('Film', genere(c.genere || l.genere || (g && g[1])))
+        category: comp ? sport('Sport/Calcio', comp) : film ? categoria('Film', genere(c.genere || l.genere || (g && g[1])))
           : serie ? categoria('Serie TV', genere(l.genere)) : show(l.genere) ? 'Show' : undefined,
         date: (film || serie) && year ? dayjs.utc(`${year}-01-01`) : undefined,   // year of production
         keywords: comp ? ['live'] : undefined,

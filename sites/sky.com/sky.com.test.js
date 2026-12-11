@@ -1,6 +1,6 @@
 process.env.CURR_DATE = '2026-06-08'
 
-const { channels, parser, request, url } = require('./sky.com.config.js')
+const { parser, request, url } = require('./sky.com.config.js')
 const fs = require('fs')
 const path = require('path')
 const axios = require('axios')
@@ -46,7 +46,8 @@ beforeEach(() => {
 })
 
 it('can generate valid url', () => {
-  const result = url({ channel, date })
+  const grabbed = Array.from({ length: 25 }, (_, k) => `GB#${4086 + k}`)   // the channels being grabbed: 20 in a request
+  const result = url({ channel, date, config: { channels: grabbed } })
   const sids = result.split('/').pop().split(',')
 
   expect(result).toContain('https://awk.epgsky.com/hawk/linear/schedule/20260608/')
@@ -61,7 +62,7 @@ it('can generate valid url', () => {
   expect(url({ channel: companion, date })).toBe(result)
 })
 
-it('falls back to a single SID for a channel outside the repository XML', () => {
+it('falls back to a single SID for a channel not being grabbed', () => {
   expect(url({ channel: { ...channel, site_id: 'GB#999999' }, date })).toBe(
     'https://awk.epgsky.com/hawk/linear/schedule/20260608/999999'
   )
@@ -252,160 +253,10 @@ it('keeps identical event IDs isolated by territory', async () => {
   expect(await parser({ content, channel: englishChannel, date })).toHaveLength(0)
 })
 
-it('can load and deduplicate all territories by language and site ID', async () => {
-  axios.get.mockImplementation((url, options) => {
-    const territory = options.headers['X-SkyOTT-Territory']
-    const titles = {
-      DE: 'Sky One Deutschland HD',
-      GB: 'Sky One HD',
-      IT: 'Sky Uno HD'
-    }
-
-    if (url.endsWith('/regions')) {
-      return Promise.resolve({
-        data: {
-          regions: [
-            { bouquetId: 1, subBouquetId: 2 },
-            { bouquetId: 1, subBouquetId: 2 }
-          ]
-        },
-        headers: {},
-        request: {}
-      })
-    }
-
-    if (url.includes('atlantis.epgsky.com')) {
-      return Promise.resolve({
-        data: {
-          services: [
-            { schedule: true, sid: '123', t: `${titles[territory]} Atlantis` },
-            { schedule: true, sid: '456', t: `${territory} UHD` },
-            { schedule: false, sid: '789', t: `${territory} Internal` }
-          ]
-        },
-        headers: {},
-        request: {}
-      })
-    }
-
-    return Promise.resolve({
-      data: {
-        services: [
-          { sid: '123', t: titles[territory] },
-          { sid: '123', t: titles[territory] },
-          ...(territory === 'IT' ? [{ sid: '582' }] : [])
-        ]
-      },
-      headers: {},
-      request: {}
-    })
-  })
-
-  const result = await channels()
-
-  expect(result).toHaveLength(6)
-  expect(result).toEqual(
-    expect.arrayContaining([
-      {
-        lang: 'de',
-        site_id: 'DE#123',
-        name: 'Sky One Deutschland HD'
-      },
-      {
-        lang: 'de',
-        site_id: 'DE#456',
-        name: 'DE UHD'
-      },
-      {
-        lang: 'en',
-        site_id: 'GB#123',
-        name: 'Sky One HD'
-      },
-      {
-        lang: 'en',
-        site_id: 'GB#456',
-        name: 'GB UHD'
-      },
-      {
-        lang: 'it',
-        site_id: 'IT#123',
-        name: 'Sky Uno HD'
-      },
-      {
-        lang: 'it',
-        site_id: 'IT#456',
-        name: 'IT UHD'
-      }
-    ])
-  )
-  expect(result).not.toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({
-        site_id: expect.stringMatching(/#789$/)
-      })
-    ])
-  )
-  expect(axios.get).toHaveBeenCalledTimes(9)
-  expect(axios.get.mock.calls.map(([, options]) => options.headers)).toEqual(
-    expect.arrayContaining([
-      { 'X-SkyOTT-Territory': 'GB' },
-      { 'X-SkyOTT-Territory': 'DE' },
-      { 'X-SkyOTT-Territory': 'IT' },
-      {
-        'X-SkyOTT-Proposition': 'SKYQ',
-        'X-SkyOTT-Provider': 'SKY',
-        'X-SkyOTT-Territory': 'GB'
-      },
-      {
-        'X-SkyOTT-Proposition': 'SKYQ',
-        'X-SkyOTT-Provider': 'SKY',
-        'X-SkyOTT-Territory': 'DE'
-      },
-      {
-        'X-SkyOTT-Proposition': 'SKYQ',
-        'X-SkyOTT-Provider': 'SKY',
-        'X-SkyOTT-Territory': 'IT'
-      }
-    ])
-  )
-})
-
 it('rejects unsupported channel territories', () => {
   expect(() => request.headers({ channel: { ...channel, site_id: 'FR#4086' } })).toThrow(
     'territory "DE", "GB" or "IT"'
   )
-})
-
-it('rejects an incomplete channel list', async () => {
-  axios.get.mockImplementation((url, options) => {
-    if (url.endsWith('/regions')) {
-      return Promise.resolve({
-        data: {
-          regions: [{ bouquetId: 1, subBouquetId: 2 }]
-        },
-        headers: {},
-        request: {}
-      })
-    }
-
-    if (options.headers['X-SkyOTT-Territory'] === 'DE') {
-      return Promise.resolve({
-        data: {
-          services: [{ sid: '123', t: 'Sky One Deutschland HD' }]
-        },
-        headers: {},
-        request: {}
-      })
-    }
-
-    return Promise.resolve({
-      data: {},
-      headers: {},
-      request: {}
-    })
-  })
-
-  await expect(channels()).rejects.toThrow('Unable to load complete Sky channel list')
 })
 
 it('reads a film with an episode number as a series (Italian channels)', () => {

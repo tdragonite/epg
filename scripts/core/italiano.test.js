@@ -1,4 +1,4 @@
-const { italiano, accenti, anteprime, skyIt, replica } = require('./italiano')
+const { italiano, accenti, anteprime, skyIt, replica, pulisciTitolo } = require('./italiano')
 
 it('turns apostrophes into accents only where it is sure', () => {
   expect(accenti("Ok il prezzo e' giusto!")).toBe('Ok il prezzo è giusto!')
@@ -66,4 +66,9 @@ it('cleans sky.com events of Italian channels', () => {
   // series: "Fiction" (1/1) or a film with an episode number; a special of a series (no episode) is not one
   expect([{ eg: 1, esg: 1, episodenumber: 3 }, { eg: 3, esg: 10, episodenumber: 2 }, { eg: 1, esg: 1 }, { eg: 1, esg: 3, episodenumber: 5 }]
     .map(e => skyIt({ t: 'X', ...e }).category)).toEqual(['Serie TV', 'Serie TV', undefined, 'Show'])   // 1/3: a show, not a series
+})
+
+it('cleans every title the same way: dates, season/episode codes, capitals; not the acronyms', () => {
+  expect(['Porta a Porta - Puntata del 09/12/2026', 'Habitat del 12/12/2026 - Val di Fassa', 'Un posto al sole EP7089', 'THE BIG BANG THEORY', 'NCIS', 'TELEGIORNALE', 'Mai Molar - Stag. 2026 Ep. 5'].map(pulisciTitolo))
+    .toEqual(['Porta a Porta', 'Habitat - Val di Fassa', 'Un posto al sole', 'The Big Bang Theory', 'NCIS', 'Telegiornale', 'Mai Molar - Stag. 2026'])
 })

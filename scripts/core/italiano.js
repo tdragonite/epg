@@ -2,7 +2,7 @@
 // "piu'", "papa'", "Cafe'") and some repeat the title as description. A final vowel + ' becomes accented, except
 // short cut words ("po'", "Ma'", "da'", "ne'", "sta'") and words inside 'single quotes' (there ' closes the quote).
 const { genereSky, categoria, showSky } = require('./generi')
-const { primaTv, stagionePuntata, nomeInTrama, nomePuntata, numeri, annoInCoda } = require('./pulizia')
+const { primaTv, senzaData, senzaCodici, stagionePuntata, nomeInTrama, nomePuntata, numeri, annoInCoda } = require('./pulizia')
 
 const PAROLE = {
   e: 'è', piu: 'più', puo: 'può', gia: 'già', giu: 'giù', cio: 'ciò', cosi: 'così', pero: 'però', percio: 'perciò',
@@ -108,6 +108,7 @@ function skyIt(e) {
   // year leaves the text (the country stays)
   let anno
   ;[trama, anno] = annoInCoda(trama)
+  titolo = pulisciTitolo(titolo)
   return { title: titolo, sub_title: (nome && nomePuntata(nome, titolo)) || undefined, description: trama || null, season, episode, previouslyShown, premiere: prima ? 'Prima TV' : undefined, category: skyCategory(e, episode), date: anno ? `${anno}-01-01` : undefined }
 }
 
@@ -117,9 +118,13 @@ function skyCategory(e, episode) {
   if (showSky(e.eg, e.esg)) return 'Show'
 }
 
-// titles written ALL IN CAPITALS ("THE BIG BANG THEORY") -> "The Big Bang Theory"; words with digits ("TG2") are kept
+// The cleaning of a title, the same for every source: dates, season/episode codes, stray dashes, all capitals
+const pulisciTitolo = t => fixCaps(senzaCodici(senzaData(t)))
+
+// titles written ALL IN CAPITALS ("THE BIG BANG THEORY") -> "The Big Bang Theory"; words with digits ("TG2") and
+// short one-word titles (acronyms: "NCIS", "CSI"; not "TELEGIORNALE") are kept
 function fixCaps(title) {
-  if (title !== title.toUpperCase() || !/[A-Z]{4}/.test(title)) return title
+  if (title !== title.toUpperCase() || !/[A-Z]{4}/.test(title) || /^\S{1,5}$/.test(title.trim())) return title
   return title
     .split(' ')
     .map((w, i) => {
@@ -130,4 +135,4 @@ function fixCaps(title) {
     .join(' ')
 }
 
-module.exports = { italiano, accenti, anteprime, skyIt, skyCategory, fixCaps, replica }
+module.exports = { italiano, accenti, anteprime, skyIt, skyCategory, fixCaps, pulisciTitolo, replica }

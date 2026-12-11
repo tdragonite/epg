@@ -4,8 +4,7 @@
     "grab": "node scripts/commands/epg/grab.js",
     "lint": "npx eslint \"{scripts,tests,sites}/**/*.{ts,mts,js}\"",
     "test": "cross-env TZ=Pacific/Nauru npx jest --runInBand",
-    "prepare": "husky || true",
-    "canali": "node scripts/canali.js"
+    "prepare": "husky || true"
   },
   "private": true,
   "license": "UNLICENSED",

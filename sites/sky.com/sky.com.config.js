@@ -1,20 +1,14 @@
 const axios = require('axios')
 const dayjs = require('dayjs')
-const doFetch = require('@ntlab/sfetch')
 const debug = require('debug')('site:sky.com')
-const fs = require('fs')
-const path = require('path')
 const utc = require('dayjs/plugin/utc')
 
 dayjs.extend(utc)
-
-doFetch.setCheckResult(false).setDebugger(debug)
 
 const { skyIt } = require('../../scripts/core/italiano')
 const { partita, FINE_PARTITA } = require('../../scripts/core/pulizia')   // Italian channels
 const wbd = require('../../scripts/core/wbd')   // pictures Sky lacks, Warner Bros. Discovery channels
 const ATLANTIS_API_ENDPOINT = 'https://atlantis.epgsky.com/as'
-const CHANNELS_FILE = path.join(__dirname, 'sky.com.channels.xml')
 const HAWK_API_ENDPOINT = 'https://awk.epgsky.com/hawk/linear'
 const LANG_BY_TERRITORY = {
   DE: 'de',
@@ -112,128 +106,8 @@ module.exports = {
     if (channel.site_id.startsWith('IT#')) await italianImages(programs, channel, getGrabRange(config))
 
     return programs
-  },
-  async channels() {
-    const territories = Object.entries(LANG_BY_TERRITORY)
-    const queue = territories.map(([territory, lang]) => ({
-      type: 'regions',
-      lang,
-      territory,
-      url: `${HAWK_API_ENDPOINT}/regions`,
-      params: {
-        headers: getHeaders(territory)
-      }
-    }))
-    const channels = new Map()
-    const regions = new Set()
-    const failures = []
-    const states = new Map(
-      territories.map(([territory]) => [
-        territory,
-        {
-          channels: 0,
-          regionsLoaded: false,
-          serviceRequests: 0,
-          serviceResponses: 0
-        }
-      ])
-    )
-
-    await doFetch(queue, (request, response) => {
-      const state = states.get(request.territory)
-      if (request.type === 'regions') {
-        if (!Array.isArray(response?.regions) || !response.regions.length) {
-          failures.push(`${request.territory}: ${request.url}`)
-          return
-        }
-
-        state.regionsLoaded = true
-        for (const region of response.regions) {
-          if (region?.bouquetId === undefined || region?.subBouquetId === undefined) {
-            failures.push(`${request.territory}: ${request.url} (invalid region)`)
-            continue
-          }
-
-          const regionId = `${region.bouquetId}/${region.subBouquetId}`
-          const key = `${request.territory}:${regionId}`
-          if (regions.has(key)) continue
-
-          regions.add(key)
-          const serviceRequests = [
-            {
-              source: 'hawk',
-              url: `${HAWK_API_ENDPOINT}/services/${regionId}`,
-              headers: getHeaders(request.territory)
-            },
-            {
-              source: 'atlantis',
-              url: `${ATLANTIS_API_ENDPOINT}/services/${regionId}`,
-              headers: getAtlantisHeaders(request.territory)
-            }
-          ]
-
-          state.serviceRequests += serviceRequests.length
-          for (const serviceRequest of serviceRequests) {
-            queue.push({
-              type: 'services',
-              lang: request.lang,
-              source: serviceRequest.source,
-              territory: request.territory,
-              url: serviceRequest.url,
-              params: {
-                headers: serviceRequest.headers
-              }
-            })
-          }
-        }
-        return
-      }
-
-      if (!Array.isArray(response?.services)) {
-        failures.push(`${request.territory}: ${request.url}`)
-        return
-      }
-
-      state.serviceResponses++
-      for (const service of response.services) {
-        if (service?.sid === undefined) {
-          failures.push(`${request.territory}: ${request.url} (invalid service)`)
-          continue
-        }
-
-        if (!service.t) continue
-        if (request.source === 'atlantis' && service.schedule !== true) continue
-
-        const siteId = `${request.territory}#${service.sid}`
-        if (!channels.has(siteId) || request.source === 'hawk') {
-          const isNew = !channels.has(siteId)
-          channels.set(siteId, {
-            lang: request.lang,
-            site_id: siteId,
-            name: service.t
-          })
-          if (isNew) state.channels++
-        }
-      }
-    })
-
-    const incomplete = [...states]
-      .filter(
-        ([, state]) =>
-          !state.regionsLoaded ||
-          !state.serviceRequests ||
-          state.serviceResponses !== state.serviceRequests ||
-          !state.channels
-      )
-      .map(([territory]) => territory)
-
-    if (incomplete.length || failures.length) {
-      const reasons = [...new Set([...failures, ...incomplete])].join(', ')
-      throw new Error(`Unable to load complete Sky channel list: ${reasons || 'no channels found'}`)
-    }
-
-    return [...channels.values()]
   }
+
 }
 
 function getHeaders(territory) {
@@ -301,34 +175,18 @@ function getScheduleBatch(siteId, config) {
   return scheduleBatches.get(siteId)
 }
 
-// batches of the channels being grabbed (before, of every channel of the site's list, so a few
-// channels were spread over many requests full of channels nobody asked for)
+// the channels being grabbed (from the grabber), up to 20 in a request; Sky answers for all of them at once
 function loadScheduleBatches(grabbed) {
-  const channelsXml = fs.readFileSync(CHANNELS_FILE, 'utf8')
-  const wanted = grabbed && new Set(grabbed)
-  const sidsByTerritory = new Map(
-    Object.keys(LANG_BY_TERRITORY).map(territory => [territory, new Set()])
-  )
-
-  for (const match of channelsXml.matchAll(/<channel\b([^>]*)>([^<]*)<\/channel>/g)) {
-    const siteId = match[1].match(/\bsite_id="([^"]+)"/)?.[1]
-    if (!siteId || isUhdChannel({ name: match[2] }) || (wanted && !wanted.has(siteId))) continue
-
-    const { sid, territory } = parseSiteId(siteId)
-    sidsByTerritory.get(territory).add(sid)
+  const batches = new Map(), perTerritory = new Map()
+  for (const siteId of grabbed || []) {
+    const { territory } = parseSiteId(siteId)
+    perTerritory.set(territory, [...(perTerritory.get(territory) || []), siteId])
   }
-
-  const batches = new Map()
-  for (const [territory, sidSet] of sidsByTerritory) {
-    const sids = [...sidSet]
-    for (let index = 0; index < sids.length; index += MAX_SIDS_PER_REQUEST) {
-      const batch = sids.slice(index, index + MAX_SIDS_PER_REQUEST)
-      for (const sid of batch) {
-        batches.set(`${territory}#${sid}`, batch)
-      }
+  for (const ids of perTerritory.values())
+    for (let k = 0; k < ids.length; k += MAX_SIDS_PER_REQUEST) {
+      const batch = ids.slice(k, k + MAX_SIDS_PER_REQUEST)
+      for (const id of batch) batches.set(id, batch.map(x => parseSiteId(x).sid))
     }
-  }
-
   return batches
 }
 

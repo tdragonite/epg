@@ -1,8 +1,8 @@
 const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
 const timezone = require('dayjs/plugin/timezone')
-const axios = require('axios')
-const { plain, numeri, partita, FINE_PARTITA } = require('../../scripts/core/pulizia')
+const { plain, numeri, partita, primaTv, senzaData, sport, FINE_PARTITA } = require('../../scripts/core/pulizia')
+const { pulisciTitolo } = require('../../scripts/core/italiano')
 
 dayjs.extend(utc)
 dayjs.extend(timezone)
@@ -36,7 +36,7 @@ module.exports = {
       programs.push({
         title,
         description: item.eventSynopsis,
-        category: competition ? [parseCategory(item), competition] : parseCategory(item),
+        category: sport(parseCategory(item), competition),
         season: parseSeason(item),
         episode: parseEpisode(item),
         start,
@@ -46,37 +46,19 @@ module.exports = {
         keywords: parseKeywords(item, title),
         video: parseVideo(item),
         // first broadcast: Sky writes "1^TV" only in the full event title, the primeVision field is always false
-        premiere: /1\^\s*TV/i.test(item.epgEventTitle || '') ? 'Prima TV' : undefined
+        premiere: primaTv(item.epgEventTitle)[1] ? 'Prima TV' : undefined
       })
     })
 
     return programs
-  },
-  async channels() {
-    const res = await axios.get('https://apid.sky.it/gtv/v1/channels?env=DTH')
-    const list = res.data?.channels || []
-    const channels = list.map(ch => {
-      const num = (ch.number >= 251 && ch.number <= 259) ? ch.number : ''
-      const hd = /\bHD\b/i.test(ch.name)
-      const plus = ch.name.match(/\+(1|24)\b/)?.[1]
-      const feeds = (hd ? '@HD' : '') + (plus ? (plus === '1' ? '@Plus1' : '@Plus24') : '')
-
-      return {
-        lang: 'it',
-        site_id: `DTH#${ch.id}`,
-        name: ch.name,
-        xmltv_id: ch.name.replace(/ |HD|\+1|\+24/g, '') + num + '.it' + feeds, 
-      }
-    })
-    return channels
   }
+
 }
 
 // some shows come only as "Ep.01": the show name is in the event url (/programmi-tv/<type>/<show-name>/...)
 // "Diretta Gol Ucl 09/12/2026" -> "Diretta Gol Champions League"
 function parseTitle(item) {
-  let title = (item.eventTitle || '')
-    .replace(/\s*\d{1,2}\/\d{1,2}\/\d{4}/, '')
+  let title = senzaData(item.eventTitle)
     .replace(/\bUcl\b/, 'Champions League')
     .replace('Uel/ Uecl', 'Europa e Conference League')
     .trim()
@@ -93,7 +75,7 @@ function parseTitle(item) {
     else if (title && /\/stagione-\d+\/episodio-\d+\//.test(item.content.url) && !plain(title).includes(plain(name))) title = `${name} · ${title}`
   }
 
-  return title
+  return pulisciTitolo(title)
 }
 
 // live "programmes" that are not events (only a date -> empty title, "Ep. N" with no name, "no event"): dropped

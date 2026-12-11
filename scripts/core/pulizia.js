@@ -11,6 +11,21 @@ const primaTv = titolo => [String(titolo || '').replace(PRIMA, ''), PRIMA.test(t
 // Dashes left by the cleaning: "A - - B" -> "A - B", "A -" -> "A"
 const trattini = titolo => titolo.replace(/(\s*[-–]\s*){2,}/g, ' - ').replace(/\s+[-–]\s*$/, '').trim()
 
+// A date in a title: "Porta a Porta - Puntata del 09/12/2026", "Habitat del 12/12/2026 - Val di Fassa", "Diretta Gol
+// 09/12/2026", "Galapagos - 03/09/2024" (a repeat is told by its date before, with replica())
+const DATA = /\s*(?:[-–]\s*)?(?:\bPuntata\s+)?(?:\bdel\s+)?\d{1,2}\/\d{1,2}\/\d{2,4}\b/gi
+const senzaData = t => trattini(String(t || '').replace(DATA, ''))
+
+// Season and episode codes left in a title (they have their own fields): "S14E1a", "Vol. 2 Ep14 – Rischiatutto",
+// "Green Lovers - st3 - Episodio 7", "Private Eyes - Episodio 5 Lunghezze d'onda", "Un posto al sole EP7089",
+// "... ghiaccio ep.3", "Ordine e Disordine - E1 - L'energia", "... Puntata"
+const CODICI = [[/\s+(?:S\d+E\d+[ab]?|Ep\d+)\b/, ''], [/\s*[-–]\s*st\.?\s?\d+(?=\s*[-–]|$)/i, ''], [/([-–]\s*)Episodio\s+\d+\s+(?=\S)/i, '$1'],
+  [/\s+(?:EP|Episodio\s|ep\.\s?)\d+$/i, ''], [/\s*[-–]\s*E\d+(?=\s*[-–]|$)/, ''], [/\s+Puntata$/i, '']]
+const senzaCodici = t => trattini(CODICI.reduce((s, [re, con]) => s.replace(re, con), String(t || '')))
+
+// Live sports: the sport and, when known, the competition ("Sport/Calcio", "UEFA Europa League"), the same for every source
+const sport = (categoria, gara) => (gara ? [categoria, gara] : categoria)
+
 // Season and episode at the start of a synopsis, written the same way by Sky and Mediaset: "S13 Ep2 I nemici...",
 // "Ep. 10 - Seguiamo...". Gives season, episode and the text after them
 const SXE = /^(?:S(\d+)\s*)?Ep\.?\s*(\d+)\b\s*-?\s*/
@@ -30,7 +45,7 @@ function nomeInTrama(testo) {
 // An episode name worth showing: not a date, "Puntata del ...", "Episodio 5", "Ep. 3" nor the title again. Gives it
 // without a date at the end ("Galapagos - 03/09/2024") or null
 function nomePuntata(nome, titolo) {
-  const n = String(nome || '').replace(/\s*[-–]?\s*\d{1,2}\/\d{1,2}\/\d{2,4}$/, '').trim()
+  const n = senzaData(nome)
   if (!n || /^(?:puntata\b|episodio\s*\d+$|ep\.?\s*\d+$|parte\s*\d+$|st\.?\s*\d+)/i.test(n) || plain(n) === plain(titolo)) return null
   return n
 }
@@ -51,4 +66,4 @@ function annoInCoda(testo) {
 const partita = titolo => titolo.replace(/\s+(?:vs\.?|v)\s+/i, ' - ')
 const FINE_PARTITA = 8100
 
-module.exports = { plain, primaTv, trattini, stagionePuntata, nomeInTrama, nomePuntata, numeri, annoInCoda, partita, FINE_PARTITA }
+module.exports = { plain, primaTv, trattini, senzaData, senzaCodici, sport, stagionePuntata, nomeInTrama, nomePuntata, numeri, annoInCoda, partita, FINE_PARTITA }

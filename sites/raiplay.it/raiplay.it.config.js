@@ -3,8 +3,8 @@ const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
 const timezone = require('dayjs/plugin/timezone')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
-const { fixCaps, replica } = require('../../scripts/core/italiano')
-const { primaTv, trattini, numeri, nomePuntata } = require('../../scripts/core/pulizia')
+const { pulisciTitolo, replica } = require('../../scripts/core/italiano')
+const { primaTv, trattini, numeri, nomePuntata, sport: sportCategory } = require('../../scripts/core/pulizia')
 const { genere, categoria, show } = require('../../scripts/core/generi')
 const { skyFilm } = require('../../scripts/core/skyguide')   // films RaiPlay does not mark
 
@@ -130,7 +130,7 @@ function parseSport(item) {
   const title = ep.includes(' - ') && ep.includes(': ') ? ep.slice(ep.indexOf(': ') + 2) : ep || cleanTitle(item.name)
   const competition = ((item.program && item.program.name) || '').replace(/^Calcio:\s*/, '')
   const category = `Sport/${dfp.escaped_genre_name || 'Sport'}`
-  return { title, category: competition ? [category, competition] : category }
+  return { title, category: sportCategory(category, competition) }
 }
 
 function parseStart(item, date) {
@@ -169,20 +169,4 @@ function cleanDescription(item) {
   return text.replace(/^.*?Prima Visione RAI\s*-\s*/i, '').replace(/^Prima Visione( Assoluta)?\s*[.:-]\s*/i, '').replace(/^\p{Lu}[\p{Lu} ]+\s-\s+/u, '') || null
 }
 
-// "Porta a Porta - Puntata del 09/12/2026", "Una piccola formalità - S1E3 - Scegli il tuo gusto", "Passaggi del 11/12/2026":
-// keep only the name (season and episode stay in their own fields)
-function cleanTitle(title) {
-  return fixCaps(trattini(
-    title
-      .trim()
-      .replace(/\s*[-–]?\s*Puntata del \d{1,2}\/\d{1,2}\/\d{2,4}/i, '')
-      .replace(/\s+del \d{1,2}\/\d{1,2}\/\d{2,4}(?=\s*[-–])/i, '') // "Habitat del 12/12/2026 - Val di Fassa"
-      .replace(/\s+(?:S\d+E\d+[ab]?|Ep\d+)\b/, '') // "S14E1a", "70 x 70 - Vol. 2 Ep14 – Rischiatutto"
-      .replace(/\s*[-–]\s*st\.?\s?\d+(?=\s*[-–]|$)/i, '') // "Green Lovers - st3 - Episodio 7"
-      .replace(/([-–]\s*)Episodio\s+\d+\s+(?=\S)/i, '$1') // "Private Eyes - Episodio 5 Lunghezze d'onda"
-      .replace(/\s+(?:EP|Episodio\s|ep\.\s?)\d+$/i, '') // "Un posto al sole EP7089", "... Episodio 62", "... ghiaccio ep.3"
-      .replace(/\s*[-–]\s*E\d+(?=\s*[-–]|$)/, '') // "Ordine e Disordine - E1 - L'energia"
-      .replace(/\s+Puntata$/i, '')
-      .replace(/\s*(?:[-–]\s*|\bdel\s+)?\d{1,2}\/\d{1,2}\/\d{2,4}$/i, '')
-  ))
-}
+const cleanTitle = pulisciTitolo
