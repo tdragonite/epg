@@ -8,7 +8,7 @@ dayjs.extend(utc)
 
 jest.mock('axios')
 axios.get.mockImplementation(u => u.includes('byCallSign=C5')
-  ? Promise.resolve({ data: { entries: [{ guid: 'C5', listings: [{ startTime: Date.parse('2026-12-10T20:21:00.000Z'), program: { thumbnails: {
+  ? Promise.resolve({ data: { entries: [{ guid: 'C5', listings: [{ startTime: Date.parse('2026-12-10T20:22:00.000Z'), program: { guid: 'F3141234', thumbnails: {
       'image_keyframe_poster-240x135': { url: 'https://example.com/small.jpg' }, 'image_keyframe_poster-1280x720': { url: 'https://example.com/big.jpg' } } } }] }] } })
   : Promise.reject(new Error('offline')))
 
@@ -51,7 +51,7 @@ it('can handle empty guide', async () => {
   expect(await parser({ content, channel: { site_id: 'XX' } })).toEqual([])
 })
 
-it('takes the big still of each programme from the listings feed; without it, no picture', async () => {
+it('takes the big still of each programme from the listings feed, matched on the guid, not the time; without it, no picture', async () => {
   const r = await parser({ content, channel, date })
   expect(r.map(p => p.image)).toEqual([null, 'https://example.com/big.jpg', null])
   expect((await parser({ content, channel: { site_id: 'LB' }, date })).map(p => p.image)).toEqual([null, null])

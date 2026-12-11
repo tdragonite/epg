@@ -31,7 +31,7 @@ function category(l, comp) {
 const QUERY = `query Guida($s: String!, $e: String!) { getEpgPageV2(startISODateTime: $s, endISODateTime: $e) {
   areaContainersConnection { areaContainers { ... on AreaContainer { areas { sections { ... on Section { collections {
   ... on Collection { itemsConnection { items { ... on StationItem { callSign listings {
-  title shortDescription description editorialType startTime endTime } } } } } } } } } } } } } }`.replace(/\s+/g, ' ')
+  title shortDescription description editorialType startTime endTime guid } } } } } } } } } } } } } }`.replace(/\s+/g, ' ')
 
 // age notes in capitals inside the synopsis: "VISIONE ADATTA A TUTTI.", "VISIONE CONSIGLIATA AL SOLO PUBBLICO ADULTO.",
 // "PUÒ NUOCERE AI MINORI.", "VIETATO AI MINORI DI 14 ANNI."
@@ -71,19 +71,20 @@ module.exports = {
           episode,
           start: dayjs.utc(l.startTime),
           stop: dayjs.utc(l.endTime),
-          image: images.get(dayjs.utc(l.startTime).valueOf()) || null
+          image: (l.guid && images.get(l.guid)) || null
         }
       })
   }
 }
 
 // Our fork: the GraphQL guide has no pictures; the public listings feed of the same channel has one per programme
-// (a still, 16:9). One request per day for every channel grabbed (the feed takes a list), matched on the start time.
+// (a still, 16:9). One request per day for every channel grabbed (the feed takes a list), matched on the programme code
+// (guid: the same in the guide and in the feed), not on the start time, which the two sources may round differently.
 // If it fails, the guide goes on without.
 const FEED = 'https://feed.entertainment.tv.theplatform.eu/f/PR1GhC/mediaset-prod-all-listings-v2'
 // only the still: the horizontal cover often has the title printed on it (and sometimes is not even this episode's)
 const IMAGE_KEYS = ['image_keyframe_poster-1280x720', 'image_keyframe_poster']
-const imageRequests = new Map()   // callSigns and day -> Promise of Map(callSign -> Map(start time -> url))
+const imageRequests = new Map()   // callSigns and day -> Promise of Map(callSign -> Map(programme guid -> url))
 function getImages(callSigns, date) {
   if (!date) return Promise.resolve(new Map())
   const start = dayjs.utc(date).startOf('d')
@@ -96,7 +97,7 @@ function getImages(callSigns, date) {
         for (const l of e.listings || []) {
           const t = (l.program && l.program.thumbnails) || {}
           const key = IMAGE_KEYS.find(k => t[k] && t[k].url)
-          if (key && l.startTime) images.set(l.startTime, t[key].url)
+          if (key && l.program.guid) images.set(l.program.guid, t[key].url)
         }
         byChannel.set(e.guid, images)
       }
