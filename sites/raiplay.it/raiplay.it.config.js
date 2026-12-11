@@ -3,6 +3,7 @@ const utc = require('dayjs/plugin/utc')
 const timezone = require('dayjs/plugin/timezone')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
 const { fixCaps, replica } = require('../../scripts/core/italiano')
+const { skyFilm } = require('../../scripts/core/skyfilm')   // our fork only: films RaiPlay does not mark
 
 dayjs.extend(utc)
 dayjs.extend(customParseFormat)
@@ -16,7 +17,7 @@ module.exports = {
       'DD-MM-YYYY'
     )}.json`
   },
-  async parser({ content, date }) {
+  async parser({ content, date, channel }) {
     const programs = []
     const data = JSON.parse(content)
     if (!data.events) return programs
@@ -47,7 +48,7 @@ module.exports = {
         season: parseSeason(item),
         episode,
         sub_title: item['episode_title'] || null,
-        category: sport ? sport.category : isFilm(item) ? filmCategory(item) : undefined,
+        category: sport ? sport.category : isFilm(item) ? filmCategory(item) : isSeries(item) ? seriesCategory(item) : unmarked(item) ? await skyFilm(channel && channel.xmltv_id, start, name) : undefined,
         keywords: sport && !previouslyShown ? ['live'] : undefined,
         url: parseURL(item),
         start,
@@ -70,9 +71,29 @@ function isFilm(item) {
 // "GialloandCrime"), the first is kept if it is a genre ("PerfamiglieRagazzi" is not: just "Film") (our fork only)
 const GENRES = new Set(['Drammatico', 'Commedia', 'Azione', 'Avventura', 'Fantascienza', 'Fantastico', 'Horror', 'Giallo', 'Thriller',
   'Sentimentale', 'Romantico', 'Animazione', 'Western', 'Biografico', 'Storico', 'Guerra', 'Musicale', 'Documentario', 'Poliziesco'])
+function genreOf(item) {
+  const genre = (/^\p{Lu}\p{Ll}+?(?=and\p{Lu}|\p{Lu}|-|$)/u.exec((item.dfp && item.dfp.escaped_genre_name) || '') || [])[0]
+  return GENRES.has(genre) ? genre : null
+}
 function filmCategory(item) {
-  const genre = (/^\p{Lu}\p{Ll}+?(?=and\p{Lu}|\p{Lu}|-|$)/u.exec(item.dfp.escaped_genre_name || '') || [])[0]
-  return GENRES.has(genre) ? ['Film', genre] : 'Film'
+  return genreOf(item) ? ['Film', genreOf(item)] : 'Film'
+}
+
+// series: typology "SerieTV" or "Fiction" (soaps too); the series bought from abroad often have no typology at all
+// (Rai 4: "F.B.I. S8E1 - Sovversione") but have season and episode in the name (our fork only)
+const SXE = /\bS\d+E\d+/i
+function isSeries(item) {
+  const typology = item.dfp && item.dfp.escaped_typology_name
+  return typology === 'SerieTV' || typology === 'Fiction' || (!typology && SXE.test(item.name))
+}
+function seriesCategory(item) {
+  return genreOf(item) ? ['Serie TV', genreOf(item)] : 'Serie TV'
+}
+
+// an hour or more with no typology, season or episode: maybe a film out of the RaiPlay catalogue, asked to the Sky
+// guide (scripts/core/skyfilm.js) only for these
+function unmarked(item) {
+  return !(item.dfp && item.dfp.escaped_typology_name) && parseInt(item.duration_in_minutes) >= 60 && !item.season && !item.episode
 }
 
 // sports events: RaiPlay typology "Sport", not the TG Sport (genre "Sportivo") nor a draw. "Calcio: Mondiali U17 2026 -

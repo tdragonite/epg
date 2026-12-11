@@ -412,7 +412,7 @@ it('reads a film with an episode number as a series (Italian channels)', () => {
   const { skyIt } = require('../../scripts/core/italiano')
   expect(skyIt({ t: 'Ballerina', sy: 'Trama.', eg: 3 }).category).toBe('Film')
   expect(skyIt({ t: 'Ballerina', sy: 'Trama.', eg: 3, esg: 4 }).category).toEqual(['Film', 'Azione'])
-  expect(skyIt({ t: 'Piedone - Uno sbirro a Napoli', sy: 'Trama.', eg: 3, seasonnumber: 2, episodenumber: 3 }).category).toBeUndefined()
+  expect(skyIt({ t: 'Piedone - Uno sbirro a Napoli', sy: 'Trama.', eg: 3, seasonnumber: 2, episodenumber: 3 }).category).toBe('Serie TV')
 })
 
 it('keeps only pictures that exist; otherwise the same title on the same channel (Italian channels)', async () => {

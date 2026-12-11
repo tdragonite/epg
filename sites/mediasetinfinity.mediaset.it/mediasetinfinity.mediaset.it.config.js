@@ -52,7 +52,7 @@ module.exports = {
   async parser({ content, channel, date, config }) {
     const station = findStations(JSON.parse(content)).find(s => s.callSign === channel.site_id)
     if (!station) return []
-    const images = (await getImages((config && config.channels) || [channel.site_id], date)).get(channel.site_id) || new Map()
+    const feed = (await getFeed((config && config.channels) || [channel.site_id], date)).get(channel.site_id) || new Map()
 
     return (station.listings || [])
       .filter(l => l.title && l.startTime && l.endTime)
@@ -61,49 +61,58 @@ module.exports = {
         const season = (short.match(/\bS(\d+)\b/) || [])[1] || null
         const episode = (short.match(/\bEp(\d+)\b/) || [])[1] || null
         const comp = match(l)
+        const f = (l.guid && feed.get(l.guid)) || {}
+        const own = category(l, comp)   // films and matches: from the guide itself
+        const serie = !own && f.serie
         return {
           title: cleanTitle(l.title.replace(/\s*[-–]?\s*Prima ?Tv\b/i, '').replace(/\s*\(it\d\)$/i, '')),
           premiere: /Prima ?Tv\b/i.test(l.title) ? 'Prima TV' : undefined,   // "Beautiful - PrimaTv"
-          category: category(l, comp),
+          category: own || (serie ? (f.genere ? ['Serie TV', f.genere] : 'Serie TV') : undefined),
+          date: serie && f.anno ? dayjs.utc(`${f.anno}-01-01`) : undefined,   // year of the series (films have it in the synopsis)
           keywords: comp ? ['live'] : undefined,
           description: (l.description || '').replace(AGE_NOTE, ' ').replace(GENERE, '').trim() || null,   // the genre goes in category
           season: episode && !season ? '0' : season,
           episode,
           start: dayjs.utc(l.startTime),
           stop: dayjs.utc(l.endTime),
-          image: (l.guid && images.get(l.guid)) || null
+          image: f.image || null
         }
       })
   }
 }
 
-// Our fork: the GraphQL guide has no pictures; the public listings feed of the same channel has one per programme
-// (a still, 16:9). One request per day for every channel grabbed (the feed takes a list), matched on the programme code
+// Our fork: the GraphQL guide has no pictures nor typology; the public listings feed of the same channel has one picture
+// per programme (a still, 16:9) and its card: typology (tag "Serie TV", "Fiction" = a series, soaps too), main genre,
+// and "60' - USA 2013, Drammatico - ..." with the year of production. One request per day for every channel grabbed (the feed takes a list), matched on the programme code
 // (guid: the same in the guide and in the feed), not on the start time, which the two sources may round differently.
 // If it fails, the guide goes on without.
 const FEED = 'https://feed.entertainment.tv.theplatform.eu/f/PR1GhC/mediaset-prod-all-listings-v2'
 // only the still: the horizontal cover often has the title printed on it (and sometimes is not even this episode's)
 const IMAGE_KEYS = ['image_keyframe_poster-1280x720', 'image_keyframe_poster']
-const imageRequests = new Map()   // callSigns and day -> Promise of Map(callSign -> Map(programme guid -> url))
-function getImages(callSigns, date) {
+const feedRequests = new Map()   // callSigns and day -> Promise of Map(callSign -> Map(programme guid -> { image, serie, genere, anno }))
+const ANNO = /^\d+' - [^,]*?\b((?:19|20)\d\d),/   // "60' - ITALIA/GRAN BRETAGNA 2025, Drammatico - ..."
+function getFeed(callSigns, date) {
   if (!date) return Promise.resolve(new Map())
   const start = dayjs.utc(date).startOf('d')
   const url = `${FEED}?byCallSign=${callSigns.map(encodeURIComponent).join('%7C')}&byListingTime=${start.valueOf()}~${start.add(1, 'd').valueOf()}`
-  if (!imageRequests.has(url))
-    imageRequests.set(url, axios.get(url, { timeout: 15000 }).then(({ data }) => {
+  if (!feedRequests.has(url))
+    feedRequests.set(url, axios.get(url, { timeout: 15000 }).then(({ data }) => {
       const byChannel = new Map()
       for (const e of (data && data.entries) || []) {
-        const images = new Map()
+        const cards = new Map()
         for (const l of e.listings || []) {
-          const t = (l.program && l.program.thumbnails) || {}
+          const p = l.program || {}, t = p.thumbnails || {}
           const key = IMAGE_KEYS.find(k => t[k] && t[k].url)
-          if (key && l.program.guid) images.set(l.program.guid, t[key].url)
+          const tag = s => ((p.tags || []).find(x => x.scheme === s) || {}).title
+          const anno = ANNO.exec(p['mediasetprogram$longDescriptionUI'] || '')
+          if (p.guid) cards.set(p.guid, { image: key ? t[key].url : null, serie: ['Serie TV', 'Fiction'].includes(tag('typology')),
+            genere: tag('primaryGenre') || null, anno: anno ? +anno[1] : undefined })
         }
-        byChannel.set(e.guid, images)
+        byChannel.set(e.guid, cards)
       }
       return byChannel
-    }, () => new Map()))   // no pictures this time
-  return imageRequests.get(url)
+    }, () => new Map()))   // no pictures nor cards this time
+  return feedRequests.get(url)
 }
 
 // the channels sit deep inside the page structure: take every object that has callSign and listings

@@ -76,6 +76,8 @@ function replica(testo, inizio) {
 // a long title cut with "..." goes on at the start of the synopsis ("Italia per due: Consigli..." + "... disordinati di
 // viaggio. S1 Ep15 ...") and is sewn back; season/episode missing in the fields are read from the start of the synopsis
 // ("S9 Ep12 ...", "Ep. 4 - ..."), which is then dropped there. A year is not a season. Genre code 3 = film, unless it has an episode number (a series filed as film).
+// Series: genre 1 (entertainment) sub-genre 1 ("Fiction" on guidatv.sky.it) or a "film" with an episode number; an
+// episode number is required (the specials of a series have the same code).
 function skyIt(e) {
   let titolo = (e.t || '').trim(), trama = (e.sy || '').trim(), prima = false
   if (/\s*-?\s*1\^\s*TV\s*$/i.test(titolo)) { prima = true; titolo = titolo.replace(/\s*-?\s*1\^\s*TV\s*$/i, '') }
@@ -93,7 +95,12 @@ function skyIt(e) {
   if (season && String(season).length > 2) season = null
   if (episode && String(episode).length > 3) episode = null
   const previouslyShown = (puntata && replica(puntata[0], e.st * 1000)) || undefined
-  return { title: titolo, description: trama || null, season, episode, previouslyShown, premiere: prima ? 'Prima TV' : undefined, category: e.eg === 3 && !episode ? (FILM_GENRES[e.esg] ? ['Film', FILM_GENRES[e.esg]] : 'Film') : undefined }
+  return { title: titolo, description: trama || null, season, episode, previouslyShown, premiere: prima ? 'Prima TV' : undefined, category: skyCategory(e, episode) }
+}
+
+function skyCategory(e, episode) {
+  if (e.eg === 3 && !episode) return FILM_GENRES[e.esg] ? ['Film', FILM_GENRES[e.esg]] : 'Film'
+  if (episode && (e.eg === 3 || (e.eg === 1 && e.esg === 1))) return 'Serie TV'
 }
 
 // titles written ALL IN CAPITALS ("THE BIG BANG THEORY") -> "The Big Bang Theory"; words with digits ("TG2") are kept
@@ -114,4 +121,4 @@ function fixCaps(title) {
 const FILM_GENRES = { 1: 'Drammatico', 2: 'Commedia', 3: 'Romantico', 4: 'Azione', 5: 'Fantascienza', 8: 'Fantastico', 9: 'Avventura',
   12: 'Horror', 13: 'Animazione', 14: 'Thriller', 17: 'Biografico' }
 
-module.exports = { italiano, accenti, anteprime, skyIt, fixCaps, replica }
+module.exports = { italiano, accenti, anteprime, skyIt, skyCategory, fixCaps, replica, FILM_GENRES }

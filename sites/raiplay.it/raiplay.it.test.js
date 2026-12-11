@@ -1,4 +1,5 @@
 const { parser, url } = require('./raiplay.it.config.js')
+const { skyFilm } = require('../../scripts/core/skyfilm')
 const fs = require('fs')
 const path = require('path')
 const dayjs = require('dayjs')
@@ -6,6 +7,8 @@ const utc = require('dayjs/plugin/utc')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
 dayjs.extend(customParseFormat)
 dayjs.extend(utc)
+
+jest.mock('../../scripts/core/skyfilm', () => ({ skyFilm: jest.fn(async (id, start, title) => (title === 'The painter' ? ['Film', 'Thriller'] : undefined)) }))
 
 const date = dayjs.utc('2022-05-03', 'YYYY-MM-DD')
 const channel = {
@@ -66,7 +69,22 @@ it('marks films from their typology (our fork only)', async () => {
   const ev = (name, typology, min = 100, genre) => ({ name, hour: '21:20', duration_in_minutes: `${min} min`, dfp: typology ? { escaped_typology_name: typology, escaped_genre_name: genre } : undefined })
   const content = JSON.stringify({ events: [ev('Fuga in Normandia', 'Film'), ev('Blue Bloods', 'SerieTV'), ev('The painter'), ev('Stanlio e Ollio', 'Film', 20),
     ev('Predator 2', 'Film', 100, 'FantascienzaSci-Fi'), ev('Molly', 'Film', 100, 'Drammatico'), ev('Knives Out', 'Film', 100, 'GialloandThriller'), ev('Belle', 'Film', 100, 'PerfamiglieRagazzi')] })
-  expect((await parser({ content, date })).map(p => p.category)).toEqual(['Film', undefined, undefined, undefined, ['Film', 'Fantascienza'], ['Film', 'Drammatico'], ['Film', 'Giallo'], 'Film'])
+  expect((await parser({ content, date })).map(p => p.category)).toEqual(['Film', 'Serie TV', ['Film', 'Thriller'], undefined, ['Film', 'Fantascienza'], ['Film', 'Drammatico'], ['Film', 'Giallo'], 'Film'])
+})
+
+it('marks series, also the ones with no typology but season and episode in the name (our fork only)', async () => {
+  const ev = (name, typology, genre) => ({ name, hour: '21:20', duration_in_minutes: '50 min', dfp: typology ? { escaped_typology_name: typology, escaped_genre_name: genre } : undefined })
+  const content = JSON.stringify({ events: [ev('Doc', 'Fiction', 'Drammatico'), ev('F.B.I. S8E1 - Sovversione'), ev('Ballando con le stelle', 'ProgrammiTv'), ev('Paradisi da salvare - S1E11', 'Documentari')] })
+  expect((await parser({ content, date })).map(p => p.category)).toEqual([['Serie TV', 'Drammatico'], 'Serie TV', undefined, undefined])
+})
+
+it('asks the Sky guide only for long programmes with no typology, season or episode (our fork only)', async () => {
+  skyFilm.mockClear()
+  const ev = (name, min, extra) => ({ name, hour: '21:20', duration_in_minutes: `${min} min`, ...extra })
+  const content = JSON.stringify({ events: [ev('The painter', 103), ev('Tg', 30), ev('Fuga', 100, { dfp: { escaped_typology_name: 'Film' } }), ev('Report', 90, { dfp: { escaped_typology_name: 'ProgrammiTv' } })] })
+  const r = await parser({ content, date, channel: { site_id: 'rai-4', xmltv_id: 'Rai4.it@SD' } })
+  expect(r.map(p => p.category)).toEqual([['Film', 'Thriller'], undefined, 'Film', undefined])
+  expect(skyFilm.mock.calls.map(c => [c[0], c[2]])).toEqual([['Rai4.it@SD', 'The painter']])
 })
 
 it('reads sports events as live, with the match as title and the competition', async () => {
