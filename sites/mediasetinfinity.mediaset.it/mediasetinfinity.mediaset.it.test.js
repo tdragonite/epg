@@ -7,6 +7,7 @@ const utc = require('dayjs/plugin/utc')
 dayjs.extend(utc)
 
 jest.mock('axios')
+jest.mock('../../scripts/core/skyguide', () => ({ skySeries: jest.fn(async (id, start, title) => (title === 'Chicago Fire' ? 'Serie TV' : undefined)) }))
 axios.get.mockImplementation(u => u.includes('all-programs') && u.includes('F9990001')
   ? Promise.resolve({ data: { entries: [{ guid: 'F9990001', year: 1999, tvSeasonNumber: 2, tvSeasonEpisodeNumber: 7, tags: [{ scheme: 'primaryGenre', title: 'Crime' }] }] } })
   : u.includes('byCallSign=C5')
@@ -54,6 +55,15 @@ it('takes year, season and genre of a film from the clean fields of its card fir
   const r = await parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [film('F9990001', '[Azione] - Trama. Regia di X; USA 2024'), film('F9990002', '[Sit-Com] - Trama. Regia di Y; ITA 1967')] }] } }), channel, date: dayjs.utc('2026-12-11') })
   expect(r.map(p => [p.category, p.date.year(), p.season, p.episode, p.description])).toEqual([
     [['Film', 'Giallo'], 1999, '2', '7', 'Trama. Regia di X; USA'], [['Film', 'Commedia'], 1967, null, null, 'Trama. Regia di Y; ITA']])
+})
+
+it('asks the Sky guide only for the programmes the feed gives no typology (our fork only)', async () => {
+  const { skySeries } = require('../../scripts/core/skyguide')
+  skySeries.mockClear()
+  const one = (title, guid) => ({ title, guid, startTime: '2026-12-10T20:22:00.000Z', endTime: '2026-12-10T21:22:00.000Z' })
+  const r = await parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [one('Chicago Fire', 'F0000009'), one('Tg5', 'F0000008'), one('Omer', 'F3141234')] }] } }), channel, date })
+  expect(r.map(p => p.category)).toEqual(['Serie TV', undefined, ['Serie TV', 'Drammatico']])
+  expect(skySeries).toHaveBeenCalledTimes(2)   // not for Omer: the feed says Serie TV
 })
 
 it('can handle empty guide', async () => {

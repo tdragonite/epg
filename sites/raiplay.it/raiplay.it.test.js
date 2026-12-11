@@ -1,5 +1,5 @@
 const { parser, url } = require('./raiplay.it.config.js')
-const { skyFilm } = require('../../scripts/core/skyfilm')
+const { skyFilm } = require('../../scripts/core/skyguide')
 const axios = require('axios')
 const fs = require('fs')
 const path = require('path')
@@ -11,7 +11,7 @@ dayjs.extend(utc)
 
 jest.mock('axios')
 axios.get.mockImplementation(u => u.endsWith('/programmi/predator2.json') ? Promise.resolve({ data: { program_info: { year: '1990' } } }) : Promise.reject(new Error('offline')))
-jest.mock('../../scripts/core/skyfilm', () => ({ skyFilm: jest.fn(async (id, start, title) => (title === 'The painter' ? ['Film', 'Thriller'] : undefined)) }))
+jest.mock('../../scripts/core/skyguide', () => ({ skyFilm: jest.fn(async (id, start, title) => (title === 'The painter' ? ['Film', 'Thriller'] : undefined)) }))
 
 const date = dayjs.utc('2022-05-03', 'YYYY-MM-DD')
 const channel = {
@@ -75,12 +75,13 @@ it('marks films from their typology (our fork only)', async () => {
   expect((await parser({ content, date })).map(p => p.category)).toEqual(['Film', 'Serie TV', ['Film', 'Thriller'], undefined, ['Film', 'Fantascienza'], ['Film', 'Drammatico'], ['Film', 'Giallo'], 'Film'])
 })
 
-it('takes the year of a film from the year field of its programme page, one request per film (our fork only)', async () => {
+it('takes the year of a film or a series from the year field of its programme page, one request per page (our fork only)', async () => {
   axios.get.mockClear()
   const ev = (name, path) => ({ name, hour: '21:20', duration_in_minutes: '100 min', dfp: { escaped_typology_name: 'Film' }, program: path ? { path_id: path } : undefined })
-  const content = JSON.stringify({ events: [ev('Predator 2', '/programmi/predator2.json'), ev('Predator 2', '/programmi/predator2.json'), ev('Fuori catalogo')] })
+  const content = JSON.stringify({ events: [ev('Predator 2', '/programmi/predator2.json'), ev('Predator 2', '/programmi/predator2.json'), ev('Fuori catalogo'),
+    { ...ev('Predator S1E2', '/programmi/predator2.json'), dfp: { escaped_typology_name: 'SerieTV' } }] })
   const r = await parser({ content, date })
-  expect(r.map(p => p.date)).toEqual(['1990-01-01', '1990-01-01', undefined])
+  expect(r.map(p => p.date)).toEqual(['1990-01-01', '1990-01-01', undefined, '1990-01-01'])
   expect(axios.get).toHaveBeenCalledTimes(1)
 })
 

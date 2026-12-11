@@ -1,0 +1,52 @@
+// Our fork only: "is this a film? a series?" asked to the Sky guide, for a source that does not say it: RaiPlay leaves
+// about 4 films in 10 with no typology (the ones out of its catalogue), the Mediaset feed many series (no typology, no
+// card). The Sky guide of the same channel files them (genre codes, read by skyCategory). Asked only for a programme
+// that needs it: no request at all if none does. One request per day and per source (Sky takes up to ~12 channels at a
+// time); if Sky does not answer, the answer is just "don't know". Only the category: titles, times and synopses stay
+// the source's own.
+const axios = require('axios')
+const { skyCategory } = require('./italiano')
+
+const HAWK = 'https://awk.epgsky.com/hawk/linear/schedule/'
+// xmltv_id (without the quality suffix) -> Sky service id (sky.com.channels.xml, territory IT), by source
+const GROUPS = {
+  rai: { 'Rai1.it': 899, 'Rai2.it': 898, 'Rai3.it': 897, 'Rai4.it': 9008, 'Rai5.it': 9019, 'RaiMovie.it': 9018 },
+  mediaset: { 'Rete4.it': 5464, 'Canale5.it': 5435, 'Italia1.it': 5459, '20.it': 5458, 'Iris.it': 5436, '27Twentyseven.it': 5453,
+    'La5.it': 5437, 'TopCrime.it': 5445, 'Italia2.it': 5444 }
+}
+
+// a Sky day is the Italian day (from about midnight in Rome): one file has every programme starting that day.
+// shortcut: a programme Sky starts just before midnight and the source just after is looked for in the next file, missed
+const romeDay = start => start.toDate().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }).replace(/-/g, '')
+
+const files = new Map()   // group + YYYYMMDD -> Promise of { sid: [events] }
+function day(group, key) {
+  if (!files.has(group + key))
+    files.set(group + key, axios.get(`${HAWK}${key}/${Object.values(GROUPS[group]).join(',')}`, { headers: { 'X-SkyOTT-Territory': 'IT' }, timeout: 15000 })
+      .then(({ data }) => {
+        const out = {}
+        for (const s of (data && data.schedule) || []) out[s.sid] = s.events || []
+        return out
+      }, () => ({})))
+  return files.get(group + key)
+}
+
+const plain = t => String(t || '').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '')   // "El Niño" = "El Nin'o"
+
+// same channel, start within 15 minutes and the same title (first 8 letters: a change of schedule moves things) ->
+// the Sky category: 'Film', ['Film', genre], 'Serie TV' or undefined
+async function skyGuide(xmltvId, start, title) {
+  const id = String(xmltvId || '').split('@')[0]
+  const group = Object.keys(GROUPS).find(g => GROUPS[g][id])
+  const a = plain(title)
+  if (!group || !start || a.length < 4) return undefined
+  const sid = GROUPS[group][id]
+  const e = ((await day(group, romeDay(start)))[sid] || []).find(e => Math.abs(e.st - start.unix()) <= 900 && plain(e.t).slice(0, 8) === a.slice(0, 8))
+  return e ? skyCategory(e, e.episodenumber) : undefined
+}
+
+const kind = (c, k) => ([].concat(c || [])[0] === k ? c : undefined)
+const skyFilm = async (...a) => kind(await skyGuide(...a), 'Film')
+const skySeries = async (...a) => kind(await skyGuide(...a), 'Serie TV')
+
+module.exports = { skyFilm, skySeries }

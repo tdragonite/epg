@@ -6,6 +6,7 @@ dayjs.extend(utc)
 
 const { fixCaps } = require('../../scripts/core/italiano')
 const { genere, categoria } = require('../../scripts/core/generi')
+const { skySeries } = require('../../scripts/core/skyguide')
 
 // films: editorialType "Movie" (2 in 3) or a synopsis starting "[Azione] - ..." (all); the "[Azione] - " leaves the
 // synopsis and is the genre when the card of the programme has none (our fork only)
@@ -57,12 +58,14 @@ module.exports = {
     const cards = await getCards(date, stations.flatMap(s => (s.listings || [])
       .filter(l => l.guid && !match(l) && (isFilm(l) || ((feeds.get(s.callSign) || new Map()).get(l.guid) || {}).serie)).map(l => l.guid)))
 
-    return (station.listings || [])
+    return Promise.all((station.listings || [])
       .filter(l => l.title && l.startTime && l.endTime)
-      .map(l => {
+      .map(async l => {
         const comp = match(l)
         const f = (l.guid && feed.get(l.guid)) || {}, c = (l.guid && cards.get(l.guid)) || {}
-        const film = !comp && isFilm(l), serie = !comp && !film && f.serie
+        const film = !comp && isFilm(l)
+        // the typology of the feed first; only when the feed says nothing, the Sky guide of the same channel (our fork only)
+        const serie = !comp && !film && (f.tipo ? f.serie : !!(await skySeries(channel.xmltv_id, dayjs.utc(l.startTime), l.title)))
         let description = (l.description || '').replace(AGE_NOTE, ' ').trim()
         const g = GENERE.exec(description)
         if (g) description = description.slice(g[0].length)
@@ -87,7 +90,7 @@ module.exports = {
           stop: dayjs.utc(l.endTime),
           image: f.image || null
         }
-      })
+      }))
   }
 }
 
@@ -116,7 +119,7 @@ function getFeed(callSigns, date) {
           const key = IMAGE_KEYS.find(k => t[k] && t[k].url)
           const tag = s => ((p.tags || []).find(x => x.scheme === s) || {}).title
           const anno = ANNO.exec(p['mediasetprogram$longDescriptionUI'] || '')
-          if (p.guid) cards.set(p.guid, { image: key ? t[key].url : null, serie: ['Serie TV', 'Fiction'].includes(tag('typology')),
+          if (p.guid) cards.set(p.guid, { image: key ? t[key].url : null, tipo: tag('typology'), serie: ['Serie TV', 'Fiction'].includes(tag('typology')),
             genere: tag('primaryGenre') || null, anno: anno ? +anno[1] : undefined })
         }
         byChannel.set(e.guid, cards)

@@ -5,7 +5,7 @@ const timezone = require('dayjs/plugin/timezone')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
 const { fixCaps, replica } = require('../../scripts/core/italiano')
 const { genere, categoria } = require('../../scripts/core/generi')
-const { skyFilm } = require('../../scripts/core/skyfilm')   // our fork only: films RaiPlay does not mark
+const { skyFilm } = require('../../scripts/core/skyguide')   // our fork only: films RaiPlay does not mark
 
 dayjs.extend(utc)
 dayjs.extend(customParseFormat)
@@ -51,7 +51,7 @@ module.exports = {
         episode,
         sub_title: item['episode_title'] || null,
         category: sport ? sport.category : isFilm(item) ? filmCategory(item) : isSeries(item) ? seriesCategory(item) : unmarked(item) ? await skyFilm(channel && channel.xmltv_id, start, name) : undefined,
-        date: !sport && isFilm(item) ? await filmYear(item) : undefined,
+        date: !sport && (isFilm(item) || isSeries(item)) ? await pageYear(item) : undefined,
         keywords: sport && !previouslyShown ? ['live'] : undefined,
         url: parseURL(item),
         start,
@@ -75,10 +75,11 @@ function isFilm(item) {
 const genreOf = item => genere(item.dfp && item.dfp.escaped_genre_name)
 const filmCategory = item => categoria('Film', genreOf(item))
 
-// the year of a film: the year field of its programme page (/programmi/....json), the only place RaiPlay gives it. One
-// request per film (not per programme), remembered for the whole run; none for a film without a page (our fork only)
+// the year of a film or a series: the year field of its programme page (/programmi/....json), the only place RaiPlay
+// gives it. One request per page, remembered for the whole run and shared by films and series; none without a page
+// (our fork only)
 const years = new Map()   // page -> Promise of 'YYYY-01-01' or undefined
-function filmYear(item) {
+function pageYear(item) {
   const page = item.program && item.program.path_id
   if (!page) return undefined
   if (!years.has(page))
@@ -99,7 +100,7 @@ function isSeries(item) {
 const seriesCategory = item => categoria('Serie TV', genreOf(item))
 
 // an hour or more with no typology, season or episode: maybe a film out of the RaiPlay catalogue, asked to the Sky
-// guide (scripts/core/skyfilm.js) only for these
+// guide (scripts/core/skyguide.js) only for these
 function unmarked(item) {
   return !(item.dfp && item.dfp.escaped_typology_name) && parseInt(item.duration_in_minutes) >= 60 && !item.season && !item.episode
 }
