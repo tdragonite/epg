@@ -38,7 +38,8 @@ function day(group, key) {
 }
 
 
-// same channel, start within 15 minutes and the same title (first 8 letters: a change of schedule moves things) ->
+// same channel and the same title (first 8 letters), the nearest within 3 hours: Sky's schedule may be the source's moved
+// by half an hour or more (Twentyseven on 13-12-2026, 40 minutes); the category is the title's, not the time's ->
 // the Sky category: 'Film', ['Film', genre], 'Serie TV' or undefined
 async function skyGuide(xmltvId, start, title) {
   const id = String(xmltvId || '').split('@')[0]
@@ -46,7 +47,9 @@ async function skyGuide(xmltvId, start, title) {
   const a = plain(title)
   if (!group || !start || a.length < 4) return undefined
   const sid = GROUPS[group][id]
-  const e = ((await day(group, romeDay(start)))[sid] || []).find(e => Math.abs(e.st - start.unix()) <= 900 && plain(e.t).slice(0, 8) === a.slice(0, 8))
+  const gap = e => Math.abs(e.st - start.unix())
+  const e = ((await day(group, romeDay(start)))[sid] || []).filter(e => gap(e) <= 3 * 3600 && plain(e.t).slice(0, 8) === a.slice(0, 8))
+    .sort((x, y) => gap(x) - gap(y))[0]
   return e ? skyCategory(await codici(group, e, romeDay(start)), e.episodenumber) : undefined
 }
 
