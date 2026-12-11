@@ -68,6 +68,13 @@ it('cleans episode codes from titles', async () => {
   expect([r[0].season, r[0].episode]).toEqual(['30', '7089'])
 })
 
+it('reads "Prima Visione" as a first broadcast and drops it from the synopsis', async () => {
+  const ev = (name, description) => ({ name, description, hour: '19:45', duration_in_minutes: '45 min' })
+  const r = await parser({ content: JSON.stringify({ events: [ev('Private Eyes: West Coast S1E5', 'Prima Visione Assoluta. Dopo essersi trasferiti.'),
+    ev('Evolution - Il viaggio di Darwin Puntata', 'Evolution Puntata 58 Prima Visione RAI - RUBRICA - In questa puntata.'), ev('Tg', 'Notizie.')] }), date })
+  expect(r.map(p => [p.premiere, p.description])).toEqual([['Prima TV', 'Dopo essersi trasferiti.'], ['Prima TV', 'In questa puntata.'], [undefined, 'Notizie.']])
+})
+
 it('marks films from their typology', async () => {
   const ev = (name, typology, min = 100, genre) => ({ name, hour: '21:20', duration_in_minutes: `${min} min`, dfp: typology ? { escaped_typology_name: typology, escaped_genre_name: genre } : undefined })
   const content = JSON.stringify({ events: [ev('Fuga in Normandia', 'Film'), ev('Blue Bloods', 'SerieTV'), ev('The painter'), ev('Stanlio e Ollio', 'Film', 20),

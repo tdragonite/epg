@@ -154,12 +154,13 @@ function parseEpisode(item) {
 }
 
 // Rai 5 starts some descriptions with the title, "Prima Visione RAI" and the genre in capitals ("... Puntata 58 Prima
-// Visione RAI - RUBRICA - In questa puntata..."): only the text after them stays. A description equal to the full name
+// Visione RAI - RUBRICA - In questa puntata..."): only the text after them stays; Rai 4 starts with "Prima Visione
+// Assoluta.": dropped too (the premiere is in its own field). A description equal to the full name
 // (title, S1E1 and episode name) is not a description
 function cleanDescription(item) {
   const text = (item.description || '').trim()
   if (!text || text === item.name.trim()) return null
-  return text.replace(/^.*?Prima Visione RAI\s*-\s*/i, '').replace(/^\p{Lu}[\p{Lu} ]+\s-\s+/u, '') || null
+  return text.replace(/^.*?Prima Visione RAI\s*-\s*/i, '').replace(/^Prima Visione( Assoluta)?\s*[.:-]\s*/i, '').replace(/^\p{Lu}[\p{Lu} ]+\s-\s+/u, '') || null
 }
 
 // "Porta a Porta - Puntata del 09/12/2026", "Una piccola formalità - S1E3 - Scegli il tuo gusto", "Passaggi del 11/12/2026":
