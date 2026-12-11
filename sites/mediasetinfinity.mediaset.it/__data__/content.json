@@ -1,74 +1,71 @@
 {
- "data": {
-  "getEpgPageV2": {
-   "areaContainersConnection": {
-    "areaContainers": [
-     {
-      "areas": [
+ "entries": [
+  {
+   "guid": "C5",
+   "listings": [
+    {
+     "mediasetlisting$epgTitle": "Tg5",
+     "mediasetlisting$shortDescription": "",
+     "description": "Le notizie",
+     "startTime": 1796929200000,
+     "endTime": 1796931540000
+    },
+    {
+     "mediasetlisting$epgTitle": "Tutto per la mia famiglia - PrimaTv",
+     "mediasetlisting$shortDescription": "S2 Ep119",
+     "description": "Omer e Ogulcan affrontano una dura giornata.\nVISIONE CONSIGLIATA CON LA PRESENZA DI UN ADULTO.",
+     "startTime": 1796934060000,
+     "endTime": 1796937240000,
+     "program": {
+      "guid": "F3141234",
+      "mediasetprogram$longDescriptionUI": "45' - TURCHIA 2023, Drammatico - Omer...",
+      "tags": [
        {
-        "sections": [
-         {
-          "collections": [
-           {
-            "itemsConnection": {
-             "items": [
-              {
-               "callSign": "C5",
-               "listings": [
-                {
-                 "title": "Tg5",
-                 "shortDescription": "",
-                 "description": "Le notizie",
-                 "startTime": "2026-12-10T19:00:00.000Z",
-                 "endTime": "2026-12-10T19:39:00.000Z"
-                },
-                {
-                 "title": "Tutto per la mia famiglia - PrimaTv",
-                 "shortDescription": "S2 Ep119",
-                 "guid": "F3141234",
-                 "description": "Omer e Ogulcan affrontano una dura giornata.\nVISIONE CONSIGLIATA CON LA PRESENZA DI UN ADULTO.",
-                 "startTime": "2026-12-10T20:21:00.000Z",
-                 "endTime": "2026-12-10T21:14:00.000Z"
-                },
-                {
-                 "title": "Forum -",
-                 "shortDescription": "",
-                 "description": "",
-                 "startTime": "2026-12-10T21:14:00.000Z",
-                 "endTime": "2026-12-10T22:00:00.000Z"
-                }
-               ]
-              },
-              {
-               "callSign": "LB",
-               "listings": [
-                {
-                 "title": "THE BIG BANG THEORY",
-                 "shortDescription": "S2 Ep17 Il binario",
-                 "description": "x",
-                 "startTime": "2026-12-10T19:00:00.000Z",
-                 "endTime": "2026-12-10T19:30:00.000Z"
-                },
-                {
-                 "title": "Drive up (it1)",
-                 "shortDescription": "",
-                 "description": "",
-                 "startTime": "2026-12-10T19:30:00.000Z",
-                 "endTime": "2026-12-10T20:00:00.000Z"
-                }
-               ]
-              }
-             ]
-            }
-           }
-          ]
-         }
-        ]
+        "scheme": "typology",
+        "title": "Serie TV"
+       },
+       {
+        "scheme": "primaryGenre",
+        "title": "Drammatico"
        }
-      ]
+      ],
+      "thumbnails": {
+       "image_keyframe_poster-240x135": {
+        "url": "https://example.com/small.jpg"
+       },
+       "image_keyframe_poster-1280x720": {
+        "url": "https://example.com/big.jpg"
+       }
+      }
      }
-    ]
-   }
+    },
+    {
+     "mediasetlisting$epgTitle": "Forum -",
+     "mediasetlisting$shortDescription": "",
+     "description": "",
+     "startTime": 1796937240000,
+     "endTime": 1796940000000
+    }
+   ]
+  },
+  {
+   "guid": "LB",
+   "listings": [
+    {
+     "mediasetlisting$epgTitle": "THE BIG BANG THEORY",
+     "mediasetlisting$shortDescription": "S2 Ep17 Il binario",
+     "description": "x",
+     "startTime": 1796929200000,
+     "endTime": 1796931000000
+    },
+    {
+     "mediasetlisting$epgTitle": "Drive up (it1)",
+     "mediasetlisting$shortDescription": "",
+     "description": "",
+     "startTime": 1796931000000,
+     "endTime": 1796932800000
+    }
+   ]
   }
- }
+ ]
 }
