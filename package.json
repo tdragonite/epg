@@ -4,7 +4,7 @@
     "grab": "node -r @swc-node/register scripts/commands/epg/grab.ts",
     "lint": "npx eslint \"{scripts,tests,sites}/**/*.{ts,mts,js}\"",
     "test": "cross-env TZ=Pacific/Nauru npx jest --runInBand",
-    "prepare": "husky",
+    "prepare": "husky || true",
     "canali": "node scripts/canali.js"
   },
   "private": true,
@@ -24,38 +24,20 @@
     ]
   },
   "dependencies": {
-    "@eslint/js": "^9.18.0",
     "@freearhey/core": "^0.16.1",
     "@freearhey/storage-js": "^0.2.0",
     "@ntlab/sfetch": "^1.5.0",
-    "@stylistic/eslint-plugin": "^5.10.0",
     "@swc-node/register": "^1.12.1",
-    "@swc/core": "^1.16.18",
-    "@swc/jest": "^0.2.36",
-    "@types/fs-extra": "^11.0.4",
-    "@types/jest": "^29.5.12",
-    "@types/lodash.merge": "^4.6.9",
-    "@types/node": "^18.19.0",
-    "@types/pako": "^2.0.4",
-    "axios": "^1.7.9",
-    "cheerio": "^1.0.0",
+    "@swc/core": "^1.16.30",
+    "axios": "^1.22.0",
     "commander": "^12.1.0",
-    "cross-env": "^7.0.3",
     "curl-generator": "^0.5.0",
     "dayjs": "^1.11.13",
     "epg-grabber": "^0.48.0",
-    "eslint": "^9.18.0",
-    "eslint-config-prettier": "^9.1.0",
-    "fs-extra": "^11.3.0",
-    "globals": "^15.14.0",
-    "husky": "^9.1.7",
-    "jest": "^30.2.0",
     "lodash.merge": "^4.6.2",
     "p-limit": "^5.0.0",
     "pako": "^2.1.0",
-    "socks-proxy-agent": "^8.0.4",
-    "typescript": "^5.5.4",
-    "typescript-eslint": "^8.20.0"
+    "socks-proxy-agent": "^8.0.4"
   },
   "overrides": {
     "glob": "^15.0.3",
@@ -64,5 +46,24 @@
   },
   "engines": {
     "node": ">=18.18.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@stylistic/eslint-plugin": "^5.10.0",
+    "@swc/jest": "^0.2.36",
+    "@types/fs-extra": "^11.0.4",
+    "@types/jest": "^29.5.12",
+    "@types/lodash.merge": "^4.6.9",
+    "@types/node": "^18.19.0",
+    "@types/pako": "^2.0.4",
+    "cross-env": "^7.0.3",
+    "eslint": "^9.18.0",
+    "eslint-config-prettier": "^9.1.0",
+    "fs-extra": "^11.3.0",
+    "globals": "^15.14.0",
+    "husky": "^9.1.7",
+    "jest": "^30.2.0",
+    "typescript": "^5.5.4",
+    "typescript-eslint": "^8.20.0"
   }
 }

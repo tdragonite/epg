@@ -13,29 +13,28 @@ italiani. Gli aggiornamenti dell'originale non arrivano da soli: gli scraper son
 | `mediasetinfinity.mediaset.it` | canali Mediaset |
 | `sky.com` | canali Sky (Italia, Regno Unito, Germania) |
 | `guidatv.sky.it` | canali Sky Italia |
-| `nove.tv` | Nove |
-| `superguidatv.it` | canali italiani |
 
 ## Cosa aggiunge all'originale
 
 Titoli, orari, stagione e puntata, prima TV (`<premiere>`), film (`<category>Film</category>`) e trame puliti per
-l'italiano. Le regole comuni stanno in `scripts/core/italiano.js` (accenti al posto degli apostrofi, anteprime unite al
-programma, trame uguali al titolo scartate).
+l'italiano. Le regole comuni stanno in `scripts/core/`: `italiano.js` (accenti al posto degli apostrofi, anteprime unite
+al programma, trame uguali al titolo scartate), `pulizia.js` (prima TV, stagione e puntata, anno, partite), `generi.js`
+(generi, film, serie, show).
 
 ## Uso
 
 Serve [Node.js](https://nodejs.org). Nella cartella:
 
 ```sh
-npm install
+npm install              # per far solo girare la grab: npm ci --omit=dev
 npm run grab -- --channels=canali.xml --output=guida.xml --days=3 --maxConnections=4
 ```
 
 `canali.xml` è l'elenco dei canali da scaricare: per ogni sito ce n'è uno completo in `sites/<sito>/<sito>.channels.xml`.
-Esempio per il Nove:
+Esempio per i canali Rai:
 
 ```sh
-npm run grab -- --channels=sites/nove.tv/nove.tv.channels.xml --output=nove.xml --days=3
+npm run grab -- --channels=sites/raiplay.it/raiplay.it.channels.xml --output=rai.xml --days=3
 ```
 
 ## Aggiornare l'elenco dei canali di un sito

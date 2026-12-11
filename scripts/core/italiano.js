@@ -1,4 +1,4 @@
-// Italian guides (Sky, Mediaset, Rai, SuperGuidaTV) write accents as apostrophes ("e'", "citta'",
+// Italian guides (Sky, Mediaset, Rai) write accents as apostrophes ("e'", "citta'",
 // "piu'", "papa'", "Cafe'") and some repeat the title as description. A final vowel + ' becomes accented, except
 // short cut words ("po'", "Ma'", "da'", "ne'", "sta'") and words inside 'single quotes' (there ' closes the quote).
 const { genereSky, categoria, showSky } = require('./generi')
