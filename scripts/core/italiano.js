@@ -1,6 +1,8 @@
 // Our fork only: Italian guides (Sky, Mediaset, Rai, SuperGuidaTV) write accents as apostrophes ("e'", "citta'",
 // "piu'", "papa'", "Cafe'") and some repeat the title as description. A final vowel + ' becomes accented, except
 // short cut words ("po'", "Ma'", "da'", "ne'", "sta'") and words inside 'single quotes' (there ' closes the quote).
+const { genereSky, categoria } = require('./generi')
+
 const PAROLE = {
   e: 'è', piu: 'più', puo: 'può', gia: 'già', giu: 'giù', cio: 'ciò', cosi: 'così', pero: 'però', percio: 'perciò',
   perche: 'perché', poiche: 'poiché', finche: 'finché', benche: 'benché', affinche: 'affinché', nonche: 'nonché', sicche: 'sicché',
@@ -95,11 +97,15 @@ function skyIt(e) {
   if (season && String(season).length > 2) season = null
   if (episode && String(episode).length > 3) episode = null
   const previouslyShown = (puntata && replica(puntata[0], e.st * 1000)) || undefined
-  return { title: titolo, description: trama || null, season, episode, previouslyShown, premiere: prima ? 'Prima TV' : undefined, category: skyCategory(e, episode) }
+  // no year field at Sky: Sky Cinema Uno ends the synopsis of its films with country and year, "(USA/AUS 2017)"; the
+  // year leaves the text (the country stays)
+  const anno = /\s*\(([A-Z]{2,}(?:\/[A-Z]{2,})*) ((?:19|20)\d\d)\)\s*$/.exec(trama)
+  if (anno) trama = `${trama.slice(0, anno.index)} (${anno[1]})`
+  return { title: titolo, description: trama || null, season, episode, previouslyShown, premiere: prima ? 'Prima TV' : undefined, category: skyCategory(e, episode), date: anno ? `${anno[2]}-01-01` : undefined }
 }
 
 function skyCategory(e, episode) {
-  if (e.eg === 3 && !episode) return FILM_GENRES[e.esg] ? ['Film', FILM_GENRES[e.esg]] : 'Film'
+  if (e.eg === 3 && !episode) return categoria('Film', genereSky(e.esg))
   if (episode && (e.eg === 3 || (e.eg === 1 && e.esg === 1))) return 'Serie TV'
 }
 
@@ -116,9 +122,4 @@ function fixCaps(title) {
     .join(' ')
 }
 
-// Sky film sub-genre codes (esg when eg = 3). Sky does not publish the table: read by comparing the same films with the
-// genre in words given by guidatv.sky.it (3 days, 32 channels); only codes that matched clearly. Unknown codes: just "Film".
-const FILM_GENRES = { 1: 'Drammatico', 2: 'Commedia', 3: 'Romantico', 4: 'Azione', 5: 'Fantascienza', 8: 'Fantastico', 9: 'Avventura',
-  12: 'Horror', 13: 'Animazione', 14: 'Thriller', 17: 'Biografico' }
-
-module.exports = { italiano, accenti, anteprime, skyIt, skyCategory, fixCaps, replica, FILM_GENRES }
+module.exports = { italiano, accenti, anteprime, skyIt, skyCategory, fixCaps, replica }

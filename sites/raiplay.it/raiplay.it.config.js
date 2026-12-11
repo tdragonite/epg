@@ -1,8 +1,10 @@
+const axios = require('axios')
 const dayjs = require('dayjs')
 const utc = require('dayjs/plugin/utc')
 const timezone = require('dayjs/plugin/timezone')
 const customParseFormat = require('dayjs/plugin/customParseFormat')
 const { fixCaps, replica } = require('../../scripts/core/italiano')
+const { genere, categoria } = require('../../scripts/core/generi')
 const { skyFilm } = require('../../scripts/core/skyfilm')   // our fork only: films RaiPlay does not mark
 
 dayjs.extend(utc)
@@ -49,6 +51,7 @@ module.exports = {
         episode,
         sub_title: item['episode_title'] || null,
         category: sport ? sport.category : isFilm(item) ? filmCategory(item) : isSeries(item) ? seriesCategory(item) : unmarked(item) ? await skyFilm(channel && channel.xmltv_id, start, name) : undefined,
+        date: !sport && isFilm(item) ? await filmYear(item) : undefined,
         keywords: sport && !previouslyShown ? ['live'] : undefined,
         url: parseURL(item),
         start,
@@ -67,16 +70,23 @@ function isFilm(item) {
   return parseInt(item.duration_in_minutes) >= 60 && (item.dfp && item.dfp.escaped_typology_name) === 'Film'
 }
 
-// the genre of a film, as Sky and Mediaset give it: RaiPlay joins two words ("AzioneAvventura", "FantascienzaSci-Fi",
-// "GialloandCrime"), the first is kept if it is a genre ("PerfamiglieRagazzi" is not: just "Film") (our fork only)
-const GENRES = new Set(['Drammatico', 'Commedia', 'Azione', 'Avventura', 'Fantascienza', 'Fantastico', 'Horror', 'Giallo', 'Thriller',
-  'Sentimentale', 'Romantico', 'Animazione', 'Western', 'Biografico', 'Storico', 'Guerra', 'Musicale', 'Documentario', 'Poliziesco'])
-function genreOf(item) {
-  const genre = (/^\p{Lu}\p{Ll}+?(?=and\p{Lu}|\p{Lu}|-|$)/u.exec((item.dfp && item.dfp.escaped_genre_name) || '') || [])[0]
-  return GENRES.has(genre) ? genre : null
-}
-function filmCategory(item) {
-  return genreOf(item) ? ['Film', genreOf(item)] : 'Film'
+// the genre of a film or a series: the dfp field ("AzioneAvventura", "GialloandCrime"), read by the common list of
+// scripts/core/generi.js (our fork only)
+const genreOf = item => genere(item.dfp && item.dfp.escaped_genre_name)
+const filmCategory = item => categoria('Film', genreOf(item))
+
+// the year of a film: the year field of its programme page (/programmi/....json), the only place RaiPlay gives it. One
+// request per film (not per programme), remembered for the whole run; none for a film without a page (our fork only)
+const years = new Map()   // page -> Promise of 'YYYY-01-01' or undefined
+function filmYear(item) {
+  const page = item.program && item.program.path_id
+  if (!page) return undefined
+  if (!years.has(page))
+    years.set(page, axios.get(`https://www.raiplay.it${page}`, { timeout: 15000 }).then(({ data }) => {
+      const y = String((data && data.program_info && data.program_info.year) || '')
+      return /^(19|20)\d\d$/.test(y) ? `${y}-01-01` : undefined
+    }, () => undefined))
+  return years.get(page)
 }
 
 // series: typology "SerieTV" or "Fiction" (soaps too); the series bought from abroad often have no typology at all
@@ -86,9 +96,7 @@ function isSeries(item) {
   const typology = item.dfp && item.dfp.escaped_typology_name
   return typology === 'SerieTV' || typology === 'Fiction' || (!typology && SXE.test(item.name))
 }
-function seriesCategory(item) {
-  return genreOf(item) ? ['Serie TV', genreOf(item)] : 'Serie TV'
-}
+const seriesCategory = item => categoria('Serie TV', genreOf(item))
 
 // an hour or more with no typology, season or episode: maybe a film out of the RaiPlay catalogue, asked to the Sky
 // guide (scripts/core/skyfilm.js) only for these

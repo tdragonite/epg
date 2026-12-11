@@ -94,6 +94,7 @@ module.exports = {
           premiere: it ? it.premiere : undefined,
           previouslyShown: it ? it.previouslyShown : undefined,
           category: it ? it.category : undefined,
+          date: it ? it.date : undefined,
           start,
           stop: end,
           icon: image,

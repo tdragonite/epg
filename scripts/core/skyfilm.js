@@ -4,7 +4,7 @@
 // all the channels of CHANNELS; if Sky does not answer, the answer is just "don't know". Only says "film" (and the
 // genre): titles, times and synopses stay the source's own.
 const axios = require('axios')
-const { FILM_GENRES } = require('./italiano')
+const { genereSky, categoria } = require('./generi')
 
 const HAWK = 'https://awk.epgsky.com/hawk/linear/schedule/'
 // xmltv_id (without the quality suffix) -> Sky service id (sky.com.channels.xml, territory IT)
@@ -35,7 +35,7 @@ async function skyFilm(xmltvId, start, title) {
   const e = all.flatMap(d => d[sid] || []).find(e => Math.abs(e.st - start.unix()) <= 900 && e.eg === 3 && !e.episodenumber &&
     plain(e.t).slice(0, 8) === a.slice(0, 8))
   if (!e) return undefined
-  return FILM_GENRES[e.esg] ? ['Film', FILM_GENRES[e.esg]] : 'Film'
+  return categoria('Film', genereSky(e.esg))
 }
 
 module.exports = { skyFilm }

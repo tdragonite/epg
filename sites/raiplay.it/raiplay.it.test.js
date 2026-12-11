@@ -1,5 +1,6 @@
 const { parser, url } = require('./raiplay.it.config.js')
 const { skyFilm } = require('../../scripts/core/skyfilm')
+const axios = require('axios')
 const fs = require('fs')
 const path = require('path')
 const dayjs = require('dayjs')
@@ -8,6 +9,8 @@ const customParseFormat = require('dayjs/plugin/customParseFormat')
 dayjs.extend(customParseFormat)
 dayjs.extend(utc)
 
+jest.mock('axios')
+axios.get.mockImplementation(u => u.endsWith('/programmi/predator2.json') ? Promise.resolve({ data: { program_info: { year: '1990' } } }) : Promise.reject(new Error('offline')))
 jest.mock('../../scripts/core/skyfilm', () => ({ skyFilm: jest.fn(async (id, start, title) => (title === 'The painter' ? ['Film', 'Thriller'] : undefined)) }))
 
 const date = dayjs.utc('2022-05-03', 'YYYY-MM-DD')
@@ -70,6 +73,15 @@ it('marks films from their typology (our fork only)', async () => {
   const content = JSON.stringify({ events: [ev('Fuga in Normandia', 'Film'), ev('Blue Bloods', 'SerieTV'), ev('The painter'), ev('Stanlio e Ollio', 'Film', 20),
     ev('Predator 2', 'Film', 100, 'FantascienzaSci-Fi'), ev('Molly', 'Film', 100, 'Drammatico'), ev('Knives Out', 'Film', 100, 'GialloandThriller'), ev('Belle', 'Film', 100, 'PerfamiglieRagazzi')] })
   expect((await parser({ content, date })).map(p => p.category)).toEqual(['Film', 'Serie TV', ['Film', 'Thriller'], undefined, ['Film', 'Fantascienza'], ['Film', 'Drammatico'], ['Film', 'Giallo'], 'Film'])
+})
+
+it('takes the year of a film from the year field of its programme page, one request per film (our fork only)', async () => {
+  axios.get.mockClear()
+  const ev = (name, path) => ({ name, hour: '21:20', duration_in_minutes: '100 min', dfp: { escaped_typology_name: 'Film' }, program: path ? { path_id: path } : undefined })
+  const content = JSON.stringify({ events: [ev('Predator 2', '/programmi/predator2.json'), ev('Predator 2', '/programmi/predator2.json'), ev('Fuori catalogo')] })
+  const r = await parser({ content, date })
+  expect(r.map(p => p.date)).toEqual(['1990-01-01', '1990-01-01', undefined])
+  expect(axios.get).toHaveBeenCalledTimes(1)
 })
 
 it('marks series, also the ones with no typology but season and episode in the name (our fork only)', async () => {

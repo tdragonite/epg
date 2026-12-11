@@ -7,7 +7,9 @@ const utc = require('dayjs/plugin/utc')
 dayjs.extend(utc)
 
 jest.mock('axios')
-axios.get.mockImplementation(u => u.includes('byCallSign=C5')
+axios.get.mockImplementation(u => u.includes('all-programs') && u.includes('F9990001')
+  ? Promise.resolve({ data: { entries: [{ guid: 'F9990001', year: 1999, tvSeasonNumber: 2, tvSeasonEpisodeNumber: 7, tags: [{ scheme: 'primaryGenre', title: 'Crime' }] }] } })
+  : u.includes('byCallSign=C5')
   ? Promise.resolve({ data: { entries: [{ guid: 'C5', listings: [{ startTime: Date.parse('2026-12-10T20:22:00.000Z'), program: { guid: 'F3141234', 'mediasetprogram$longDescriptionUI': "45' - TURCHIA 2023, Drammatico - Omer...",
       tags: [{ scheme: 'typology', title: 'Serie TV' }, { scheme: 'primaryGenre', title: 'Drammatico' }], thumbnails: {
       'image_keyframe_poster-240x135': { url: 'https://example.com/small.jpg' }, 'image_keyframe_poster-1280x720': { url: 'https://example.com/big.jpg' } } } }] }] } })
@@ -37,7 +39,7 @@ it('can parse response', async () => {
 
 it('drops the age notes from the synopsis', async () => {
   const one = async d => (await parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [{ title: 'Film', description: d, startTime: '2026-12-10T20:00:00.000Z', endTime: '2026-12-10T22:00:00.000Z' }] }] } }), channel }))[0].description
-  expect(await one('[Azione] - Una squadra in missione. Regia di W. Eubank; USA 2024 PUÒ NUOCERE AI MINORI.')).toBe('Una squadra in missione. Regia di W. Eubank; USA 2024')
+  expect(await one('[Azione] - Una squadra in missione. Regia di W. Eubank; USA 2024 PUÒ NUOCERE AI MINORI.')).toBe('Una squadra in missione. Regia di W. Eubank; USA')
   expect(await one('Trama. VISIONE CONSIGLIATA AL SOLO PUBBLICO ADULTO. VIETATO AI MINORI DI 14 ANNI.')).toBe('Trama.')
   expect(await one('VISIONE ADATTA A TUTTI.')).toBe(null)
 })
@@ -45,6 +47,13 @@ it('drops the age notes from the synopsis', async () => {
 it('marks films', async () => {
   const one = async (d, t) => (await parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [{ title: 'X', description: d, editorialType: t, startTime: '2026-12-10T20:00:00.000Z', endTime: '2026-12-10T22:00:00.000Z' }] }] } }), channel }))[0].category
   expect(await Promise.all([one('[Azione] - Una squadra.', null), one('Trama.', 'Movie'), one('Trama.', 'Full Episode')])).toEqual([['Film', 'Azione'], 'Film', undefined])
+})
+
+it('takes year, season and genre of a film from the clean fields of its card first, from the synopsis only without one (our fork only)', async () => {
+  const film = (guid, d) => ({ title: 'X', guid, description: d, startTime: '2026-12-11T20:00:00.000Z', endTime: '2026-12-11T22:00:00.000Z' })
+  const r = await parser({ content: JSON.stringify({ data: { x: [{ callSign: 'C5', listings: [film('F9990001', '[Azione] - Trama. Regia di X; USA 2024'), film('F9990002', '[Sit-Com] - Trama. Regia di Y; ITA 1967')] }] } }), channel, date: dayjs.utc('2026-12-11') })
+  expect(r.map(p => [p.category, p.date.year(), p.season, p.episode, p.description])).toEqual([
+    [['Film', 'Giallo'], 1999, '2', '7', 'Trama. Regia di X; USA'], [['Film', 'Commedia'], 1967, null, null, 'Trama. Regia di Y; ITA']])
 })
 
 it('can handle empty guide', async () => {
