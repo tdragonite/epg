@@ -5,6 +5,11 @@
 // time); if Sky does not answer, the answer is just "don't know". Only the category: titles, times and synopses stay
 // the source's own.
 const axios = require('axios')
+const dayjs = require('dayjs')
+const utc = require('dayjs/plugin/utc')
+const customParseFormat = require('dayjs/plugin/customParseFormat')
+dayjs.extend(utc)
+dayjs.extend(customParseFormat)
 const { skyCategory } = require('./italiano')
 const { plain } = require('./pulizia')
 
@@ -42,19 +47,23 @@ async function skyGuide(xmltvId, start, title) {
   if (!group || !start || a.length < 4) return undefined
   const sid = GROUPS[group][id]
   const e = ((await day(group, romeDay(start)))[sid] || []).find(e => Math.abs(e.st - start.unix()) <= 900 && plain(e.t).slice(0, 8) === a.slice(0, 8))
-  return e ? skyCategory(await codici(group, e), e.episodenumber) : undefined
+  return e ? skyCategory(await codici(group, e, romeDay(start)), e.episodenumber) : undefined
 }
 
 // When Sky reloads a schedule its events may come back for a while with no genre codes (eg 0; seen on 11-12-2026: same
 // programmes, times moved by seconds), the rest stays: then the codes of another programme of the same series
-// (seriesuuid), in the days already asked (no new request)
-async function codici(group, e) {
+// (seriesuuid), in the days already asked or, if none has it, the day before (one more request)
+async function codici(group, e, key) {
   if (e.eg || !e.seriesuuid) return e
-  for (const [key, file] of files) {
-    if (!key.startsWith(group)) continue
-    for (const events of Object.values(await file)) {
-      const o = events.find(x => x.eg && x.seriesuuid === e.seriesuuid)
-      if (o) return { ...e, eg: o.eg, esg: o.esg }
+  const prima = romeDay(dayjs.utc(key, 'YYYYMMDD').subtract(1, 'd').add(12, 'h'))
+  for (const extra of [null, prima]) {
+    if (extra) day(group, extra)
+    for (const [k, file] of files) {
+      if (!k.startsWith(group)) continue
+      for (const events of Object.values(await file)) {
+        const o = events.find(x => x.eg && x.seriesuuid === e.seriesuuid)
+        if (o) return { ...e, eg: o.eg, esg: o.esg }
+      }
     }
   }
   return e

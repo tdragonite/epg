@@ -42,4 +42,7 @@ it('takes the codes of another episode of the same series when Sky lost them, fr
   expect(await ask('2026-12-12T13:00:00Z', 'Chicago Fire')).toBe('Serie TV')   // codes from 11-12
   expect(await ask('2026-12-12T15:00:00Z', 'Verissimo')).toBe(undefined)       // no coded episode anywhere
   expect(axios.get).toHaveBeenCalledTimes(1)                                    // only 12-12: 11-12 was already there
+  axios.get.mockClear()
+  expect(await ask('2026-12-13T13:00:00Z', 'Chicago Fire')).toBe(undefined)   // 13-12 is empty here; 12-12 already there, no new request
+  expect(axios.get).toHaveBeenCalledTimes(1)
 })
